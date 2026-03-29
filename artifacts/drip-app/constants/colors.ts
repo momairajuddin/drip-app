@@ -23,14 +23,20 @@ export function getTierColor(score: number): string {
   if (score >= 9) return Colors.white;
   if (score >= 7) return Colors.silver;
   if (score >= 5) return Colors.bronze;
-  return Colors.steel;
+  if (score >= 3) return '#8B0000';
+  return '#FF0000';
 }
 
 export function getTierLabel(score: number): string {
+  if (score >= 9.5) return 'LEGENDARY';
   if (score >= 9) return 'ICONIC';
-  if (score >= 7) return 'FIRE';
-  if (score >= 5) return 'DECENT';
-  return 'NEEDS WORK';
+  if (score >= 8) return 'HEAT';
+  if (score >= 7) return 'VALID';
+  if (score >= 6) return 'MID';
+  if (score >= 5) return 'BASIC';
+  if (score >= 4) return 'WACK';
+  if (score >= 3) return 'TRASH';
+  return 'GARBAGE';
 }
 
 export default Colors;
