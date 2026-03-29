@@ -66,7 +66,7 @@ export default function CameraScreen() {
 
   const analyze = () => {
     if (photo) {
-      router.push({ pathname: '/analyzing', params: { imageUri: photo } });
+      router.replace({ pathname: '/analyzing', params: { imageUri: photo } });
     }
   };
 

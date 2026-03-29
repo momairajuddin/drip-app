@@ -12,6 +12,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Feather } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 import { useDemo } from '@/context/DemoContext';
@@ -57,6 +58,7 @@ export default function AnalyzingScreen() {
   const [statusIndex, setStatusIndex] = useState(0);
   const [error, setError] = useState('');
   const [duplicateScanId, setDuplicateScanId] = useState<number | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const scanLineY = useSharedValue(0);
   const photoScale = useSharedValue(1);
@@ -115,8 +117,10 @@ export default function AnalyzingScreen() {
     }
 
     if (!token) return;
+    if (uploading) return;
 
     const uploadAndAnalyze = async () => {
+      setUploading(true);
       try {
         const result = await uploadScan(imageUri);
 
@@ -129,6 +133,7 @@ export default function AnalyzingScreen() {
           params: { scanId: String(result.id) },
         });
       } catch (err: unknown) {
+        setUploading(false);
         if (err instanceof DuplicateScanError) {
           if (Platform.OS !== 'web') {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -166,6 +171,14 @@ export default function AnalyzingScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
       <StatusBar style="light" />
+
+      <TouchableOpacity
+        style={[styles.closeBtn, { top: insets.top + webTopPadding + 8 }]}
+        onPress={() => router.replace('/(tabs)')}
+        activeOpacity={0.7}
+      >
+        <Feather name="x" size={22} color={Colors.white} />
+      </TouchableOpacity>
 
       <View style={styles.imageContainer}>
         {imageUri && (
@@ -210,8 +223,10 @@ export default function AnalyzingScreen() {
                   style={styles.retryBtn}
                   onPress={() => {
                     setError('');
+                    setUploading(false);
                     if (imageUri && token) {
                       const retry = async () => {
+                        setUploading(true);
                         try {
                           const result = await uploadScan(imageUri);
                           if (Platform.OS !== 'web') {
@@ -222,6 +237,7 @@ export default function AnalyzingScreen() {
                             params: { scanId: String(result.id) },
                           });
                         } catch (err: unknown) {
+                          setUploading(false);
                           if (err instanceof DuplicateScanError) {
                             if (Platform.OS !== 'web') {
                               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -260,6 +276,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.black,
+  },
+  closeBtn: {
+    position: 'absolute',
+    top: 0,
+    right: 16,
+    zIndex: 10,
+    padding: 8,
   },
   imageContainer: {
     flex: 1,
