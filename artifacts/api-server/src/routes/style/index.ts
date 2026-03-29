@@ -107,15 +107,16 @@ router.get("/similar/:scanId", authMiddleware, async (req: AuthRequest, res): Pr
 
   const allOutfits = await db.select().from(curatedOutfitsTable);
 
-  const queryKeywords: string[] = [];
+  const rawKeywords: string[] = [];
   if (scan.similarQueries && Array.isArray(scan.similarQueries)) {
     for (const q of scan.similarQueries) {
-      queryKeywords.push(...q.toLowerCase().split(/\s+/));
+      rawKeywords.push(...q.toLowerCase().split(/\s+/));
     }
   }
   if (scan.styleArchetype) {
-    queryKeywords.push(...scan.styleArchetype.toLowerCase().split(/\s+/));
+    rawKeywords.push(...scan.styleArchetype.toLowerCase().split(/\s+/));
   }
+  const queryKeywords = [...new Set(rawKeywords.filter((k) => k.length > 0))];
 
   const scored = allOutfits.map((outfit) => {
     let score = 0;
