@@ -26,6 +26,7 @@ import {
   useGetScan,
   getGetScanQueryKey,
   useGetSimilarOutfits,
+  getGetSimilarOutfitsQueryKey,
 } from '@workspace/api-client-react';
 import type { ScanResult } from '@workspace/api-client-react';
 import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
@@ -110,7 +111,7 @@ export default function ResultScreen() {
   });
 
   const { data: similarOutfits } = useGetSimilarOutfits(id, {
-    query: { enabled: isRealScan },
+    query: { queryKey: getGetSimilarOutfitsQueryKey(id), enabled: isRealScan },
   });
 
   const onShareCardCaptured = useCallback(async (uri: string) => {

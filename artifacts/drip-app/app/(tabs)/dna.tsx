@@ -16,7 +16,7 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
-import { useGetStyleDna } from '@workspace/api-client-react';
+import { useGetStyleDna, getGetStyleDnaQueryKey } from '@workspace/api-client-react';
 import type { StyleDnaResponse, StyleDnaLocked } from '@workspace/api-client-react';
 import { Colors, getTierColor } from '@/constants/colors';
 import { useDemo } from '@/context/DemoContext';
@@ -193,6 +193,7 @@ export default function StyleDnaScreen() {
   const insets = useSafeAreaInsets();
   const { data, isLoading, error: queryError } = useGetStyleDna({
     query: {
+      queryKey: getGetStyleDnaQueryKey(),
       retry: (failureCount, error) => {
         const errAny = error as { status?: number };
         if (errAny.status === 403) return false;
