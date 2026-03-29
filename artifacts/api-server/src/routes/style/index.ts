@@ -105,28 +105,51 @@ router.get("/similar/:scanId", authMiddleware, async (req: AuthRequest, res): Pr
     return;
   }
 
-  const conditions = [];
+  const allOutfits = await db.select().from(curatedOutfitsTable);
+
+  const queryKeywords: string[] = [];
+  if (scan.similarQueries && Array.isArray(scan.similarQueries)) {
+    for (const q of scan.similarQueries) {
+      queryKeywords.push(...q.toLowerCase().split(/\s+/));
+    }
+  }
   if (scan.styleArchetype) {
-    conditions.push(eq(curatedOutfitsTable.styleArchetype, scan.styleArchetype));
-  }
-  if (scan.gender) {
-    conditions.push(eq(curatedOutfitsTable.gender, scan.gender));
+    queryKeywords.push(...scan.styleArchetype.toLowerCase().split(/\s+/));
   }
 
-  let outfits;
-  if (conditions.length > 0) {
-    outfits = await db.select().from(curatedOutfitsTable)
-      .where(and(...conditions))
-      .limit(6);
-  }
+  const scored = allOutfits.map((outfit) => {
+    let score = 0;
+    const outfitTags = (outfit.tags || []).map((t: string) => t.toLowerCase());
 
-  if (!outfits || outfits.length === 0) {
-    outfits = await db.select().from(curatedOutfitsTable)
+    for (const kw of queryKeywords) {
+      for (const tag of outfitTags) {
+        if (tag.includes(kw) || kw.includes(tag)) {
+          score += 1;
+        }
+      }
+    }
+
+    if (scan.styleArchetype && outfit.styleArchetype.toLowerCase() === scan.styleArchetype.toLowerCase()) {
+      score += 3;
+    }
+
+    return { outfit, score };
+  });
+
+  const matched = scored.filter((s) => s.score > 0);
+  matched.sort((a, b) => b.score - a.score);
+
+  const topOutfits = matched.slice(0, 4).map((s) => s.outfit);
+
+  if (topOutfits.length === 0) {
+    const fallback = await db.select().from(curatedOutfitsTable)
       .orderBy(sql`RANDOM()`)
-      .limit(6);
+      .limit(4);
+    res.json(fallback);
+    return;
   }
 
-  res.json(outfits);
+  res.json(topOutfits);
 });
 
 export default router;

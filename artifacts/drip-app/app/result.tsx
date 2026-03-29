@@ -25,6 +25,7 @@ import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import {
   useGetScan,
   getGetScanQueryKey,
+  useGetSimilarOutfits,
 } from '@workspace/api-client-react';
 import type { ScanResult } from '@workspace/api-client-react';
 import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
@@ -108,6 +109,10 @@ export default function ResultScreen() {
     query: { queryKey: getGetScanQueryKey(id), enabled: isRealScan },
   });
 
+  const { data: similarOutfits } = useGetSimilarOutfits(id, {
+    query: { enabled: isRealScan },
+  });
+
   const onShareCardCaptured = useCallback(async (uri: string) => {
     setIsCapturing(false);
     await shareImage(uri);
@@ -131,7 +136,6 @@ export default function ResultScreen() {
   const scanData = resolvedScan as ScanResult;
   const tierColor = getTierColor(scanData.overallScore);
   const scores = scanData.scores;
-  const similarQueries = Array.isArray(scanData.similarQueries) ? scanData.similarQueries.slice(0, 3) : [];
 
   const occasionEntries: { label: string; score: number }[] = scanData.occasionMatch
     ? [
@@ -266,23 +270,23 @@ export default function ResultScreen() {
           </View>
         )}
 
-        {similarQueries.length > 0 && (
+        {similarOutfits && similarOutfits.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>SIMILAR DRIP</Text>
-            {similarQueries.map((query, i) => (
-              <TouchableOpacity
-                key={i}
-                style={styles.similarCard}
-                onPress={() => Linking.openURL(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(query)}`)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.similarCardContent}>
-                  <Feather name="search" size={14} color={Colors.white} />
-                  <Text style={styles.similarCardText}>{query.toUpperCase()}</Text>
+            <View style={styles.similarGrid}>
+              {similarOutfits.slice(0, 4).map((outfit, i) => (
+                <View key={outfit.id ?? i} style={styles.similarImageCard}>
+                  <Image
+                    source={{ uri: outfit.imageUrl }}
+                    style={styles.similarImage}
+                    resizeMode="cover"
+                  />
+                  <Text style={styles.similarImageLabel} numberOfLines={1}>
+                    {outfit.styleArchetype.toUpperCase()}
+                  </Text>
                 </View>
-                <Feather name="external-link" size={14} color={Colors.textMuted} />
-              </TouchableOpacity>
-            ))}
+              ))}
+            </View>
           </View>
         )}
 
@@ -487,27 +491,28 @@ const styles = StyleSheet.create({
     color: Colors.white,
     letterSpacing: 2,
   },
-  similarCard: {
+  similarGrid: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  similarImageCard: {
+    width: '48%',
     borderWidth: 1,
     borderColor: Colors.border,
-    padding: 14,
-    marginBottom: 8,
+  } as any,
+  similarImage: {
+    width: '100%',
+    height: 180,
   },
-  similarCardContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    flex: 1,
-  },
-  similarCardText: {
+  similarImageLabel: {
     fontFamily: 'Outfit_500Medium',
-    fontSize: 11,
-    color: Colors.white,
-    letterSpacing: 1.5,
-    flex: 1,
+    fontSize: 9,
+    color: Colors.textMuted,
+    letterSpacing: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    textAlign: 'center',
   },
   celebCard: {
     borderWidth: 1,
