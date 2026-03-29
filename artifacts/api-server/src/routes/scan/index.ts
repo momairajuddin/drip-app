@@ -53,6 +53,7 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
       openai.chat.completions.create({
         model: "gpt-5.2",
         max_completion_tokens: 4096,
+        stream: false,
         messages: [
           { role: "system", content: FASHION_ANALYSIS_PROMPT },
           {
@@ -64,8 +65,8 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
           },
         ],
       }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 15000)),
-    ]) as Awaited<ReturnType<typeof openai.chat.completions.create>>;
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 15000)),
+    ]);
 
     const content = response.choices[0]?.message?.content;
     if (!content) throw new Error("Empty response");
