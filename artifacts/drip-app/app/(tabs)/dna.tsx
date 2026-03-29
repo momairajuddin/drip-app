@@ -191,9 +191,23 @@ function AnimatedRadar({ categories }: { categories: { key: string; value: numbe
 
 export default function StyleDnaScreen() {
   const insets = useSafeAreaInsets();
-  const { data, isLoading } = useGetStyleDna();
+  const { data, isLoading, error: queryError } = useGetStyleDna();
   const { isDemo } = useDemo();
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
+
+  const lockedPayload = React.useMemo<StyleDnaLocked | null>(() => {
+    if (!queryError) return null;
+    const errAny = queryError as { status?: number; response?: { status?: number; data?: StyleDnaLocked }; payload?: StyleDnaLocked };
+    const is403 = errAny.status === 403 || errAny.response?.status === 403;
+    if (!is403) return null;
+    try {
+      const body = errAny.payload ?? errAny.response?.data;
+      if (body && typeof body === 'object' && 'scansNeeded' in body) {
+        return body as StyleDnaLocked;
+      }
+    } catch {}
+    return { unlocked: false, totalScans: 0, scansNeeded: 5 };
+  }, [queryError]);
 
   if (isLoading && !isDemo) {
     return (
@@ -207,7 +221,7 @@ export default function StyleDnaScreen() {
   const isUnlocked = isDemo || (resolvedData && 'dominantArchetype' in (resolvedData as object));
 
   if (!isUnlocked) {
-    const locked = resolvedData as StyleDnaLocked | undefined;
+    const locked = lockedPayload ?? (resolvedData as StyleDnaLocked | undefined);
     const scansNeeded = locked?.scansNeeded ?? 5;
     const totalScans = locked?.totalScans ?? 0;
     const progress = totalScans / 5;

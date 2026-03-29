@@ -10,6 +10,12 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withSequence,
+} from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -92,6 +98,10 @@ export default function ResultScreen() {
   const insets = useSafeAreaInsets();
   const id = parseInt(scanId ?? '0', 10);
   const [isCapturing, setIsCapturing] = useState(false);
+  const flashOpacity = useSharedValue(0);
+  const flashStyle = useAnimatedStyle(() => ({
+    opacity: flashOpacity.value,
+  }));
 
   const parsedDemo = demoResult ? JSON.parse(demoResult) as ScanResult : null;
   const isRealScan = id > 0 && !parsedDemo;
@@ -137,7 +147,12 @@ export default function ResultScreen() {
     if (Platform.OS === 'web') {
       return;
     }
-    setIsCapturing(true);
+    flashOpacity.value = withSequence(
+      withTiming(1, { duration: 100 }),
+      withTiming(0, { duration: 300 })
+    );
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setTimeout(() => setIsCapturing(true), 150);
   };
 
   const onShareCardCaptured = useCallback(async (uri: string) => {
@@ -263,7 +278,11 @@ export default function ResultScreen() {
               {similarList.slice(0, 6).map((outfit, i) => (
                 <View key={outfit.id ?? i} style={styles.similarItem}>
                   <View style={styles.similarThumb}>
-                    <Feather name="image" size={20} color={Colors.textMuted} />
+                    {outfit.imageUrl ? (
+                      <Image source={{ uri: outfit.imageUrl }} style={styles.similarImage} resizeMode="cover" />
+                    ) : (
+                      <Feather name="image" size={20} color={Colors.textMuted} />
+                    )}
                   </View>
                   <Text style={styles.similarLabel} numberOfLines={1}>
                     {outfit.styleArchetype}
@@ -286,6 +305,11 @@ export default function ResultScreen() {
 
         <View style={{ height: 100 }} />
       </ScrollView>
+
+      <Animated.View
+        style={[styles.flashOverlay, flashStyle]}
+        pointerEvents="none"
+      />
 
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom + (Platform.OS === 'web' ? 34 : 0) + 12 }]}>
         <TouchableOpacity
@@ -475,6 +499,11 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.darkGray,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  similarImage: {
+    width: '100%',
+    height: '100%',
   },
   similarLabel: {
     fontFamily: 'Outfit_500Medium',
@@ -547,5 +576,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.black,
     letterSpacing: 3,
+  },
+  flashOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.white,
+    zIndex: 999,
   },
 });
