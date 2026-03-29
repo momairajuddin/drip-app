@@ -10,6 +10,7 @@ import { openai } from "@workspace/integrations-openai-ai-server";
 import { authMiddleware, type AuthRequest } from "../../middlewares/auth";
 import { FASHION_ANALYSIS_PROMPT } from "../../lib/ai-prompt";
 import { getRandomFallback } from "../../lib/fallback-results";
+import { fetchCelebrityImageUrl } from "../../lib/image-search";
 import { logger } from "../../lib/logger";
 
 const router: IRouter = Router();
@@ -118,11 +119,17 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
 
   const imagePath = `/api/uploads/${filename}`;
 
+  let celebrityImageUrl: string | null = null;
+  if (analysis.celebrity_match?.name) {
+    celebrityImageUrl = await fetchCelebrityImageUrl(analysis.celebrity_match.name);
+  }
+
   try {
     const [scan] = await db.insert(scansTable).values({
       userId,
       imageHash,
       imagePath,
+      celebrityImageUrl,
       overallScore: analysis.overall_score,
       fitScore: analysis.scores.fit.score,
       colorScore: analysis.scores.color.score,
@@ -177,6 +184,7 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
       colorPalette: scan.colorPalette,
       season: scan.season,
       celebrityMatch: scan.celebrityMatch,
+      celebrityImageUrl: scan.celebrityImageUrl,
       gender: scan.gender,
       createdAt: scan.createdAt.toISOString(),
     });
@@ -282,6 +290,7 @@ router.get("/scans/:id", authMiddleware, async (req: AuthRequest, res): Promise<
     colorPalette: scan.colorPalette,
     season: scan.season,
     celebrityMatch: scan.celebrityMatch,
+    celebrityImageUrl: scan.celebrityImageUrl,
     gender: scan.gender,
     createdAt: scan.createdAt.toISOString(),
   });

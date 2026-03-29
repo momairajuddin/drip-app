@@ -108,6 +108,7 @@ export interface ScanResult {
   colorPalette: string[];
   season: string;
   celebrityMatch: CelebrityMatch;
+  celebrityImageUrl?: string | null;
   gender: string;
   createdAt: string;
 }

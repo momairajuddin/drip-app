@@ -43,8 +43,8 @@ artifacts-monorepo/
 ## Database Schema
 
 - **users** — id, email, username, passwordHash (nullable for social-only users), authProvider (email/google/apple), isPremium, totalScans, highestScore, avgScore, timestamps
-- **scans** — id, userId, imageUrl, overallScore, scores (JSON: fit/color/coherence/trend/signature), styleArchetype, gender, upgradeRecommendations (JSON), celebrityMatch (JSON), timestamps
-- **curated_outfits** — id, imageUrl, styleArchetype, gender, tags, description
+- **scans** — id, userId, imageHash (SHA-256 for dupe detection), imageUrl, overallScore, scores (JSON: fit/color/coherence/trend/signature), styleArchetype, gender, upgradeRecommendations (JSON), celebrityMatch (JSON), celebrityImageUrl (Wikipedia image), similarQueries (JSON), timestamps
+- **curated_outfits** — id, imageUrl, styleArchetype, gender, tags, description (legacy, no longer used for similar outfits display)
 
 ## API Endpoints
 
@@ -63,8 +63,8 @@ All routes are prefixed with `/api`:
 ### Style DNA
 - `GET /style-dna` — Get style profile (unlocked after 5 scans, aggregates archetype distribution, avg scores, style traits) (requires auth)
 
-### Similar Outfits
-- `GET /similar/:scanId` — Get curated outfits similar to a scan's style archetype
+### Similar Outfits (Legacy)
+- `GET /similar/:scanId` — Get curated outfits similar to a scan's style archetype (legacy; result screen now uses similarQueries from scan data directly)
 
 ### Health
 - `GET /healthz` — Health check

@@ -24,11 +24,9 @@ import * as Haptics from 'expo-haptics';
 import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import {
   useGetScan,
-  useGetSimilarOutfits,
   getGetScanQueryKey,
-  getGetSimilarOutfitsQueryKey,
 } from '@workspace/api-client-react';
-import type { ScanResult, CuratedOutfit } from '@workspace/api-client-react';
+import type { ScanResult } from '@workspace/api-client-react';
 import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
 import { ScoreDisplay } from '@/components/ScoreDisplay';
 import { CategoryBar } from '@/components/CategoryBar';
@@ -109,9 +107,6 @@ export default function ResultScreen() {
   const { data: scan, isLoading } = useGetScan(id, {
     query: { queryKey: getGetScanQueryKey(id), enabled: isRealScan },
   });
-  const { data: similar } = useGetSimilarOutfits(id, {
-    query: { queryKey: getGetSimilarOutfitsQueryKey(id), enabled: isRealScan },
-  });
 
   const onShareCardCaptured = useCallback(async (uri: string) => {
     setIsCapturing(false);
@@ -136,7 +131,7 @@ export default function ResultScreen() {
   const scanData = resolvedScan as ScanResult;
   const tierColor = getTierColor(scanData.overallScore);
   const scores = scanData.scores;
-  const similarList = (Array.isArray(similar) ? similar : []) as CuratedOutfit[];
+  const similarQueries = Array.isArray(scanData.similarQueries) ? scanData.similarQueries.slice(0, 3) : [];
 
   const occasionEntries: { label: string; score: number }[] = scanData.occasionMatch
     ? [
@@ -271,25 +266,23 @@ export default function ResultScreen() {
           </View>
         )}
 
-        {similarList.length > 0 && (
+        {similarQueries.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>SIMILAR DRIP</Text>
-            <View style={styles.similarGrid}>
-              {similarList.slice(0, 6).map((outfit, i) => (
-                <View key={outfit.id ?? i} style={styles.similarItem}>
-                  <View style={styles.similarThumb}>
-                    {outfit.imageUrl ? (
-                      <Image source={{ uri: outfit.imageUrl }} style={styles.similarImage} resizeMode="cover" />
-                    ) : (
-                      <Feather name="image" size={20} color={Colors.textMuted} />
-                    )}
-                  </View>
-                  <Text style={styles.similarLabel} numberOfLines={1}>
-                    {outfit.styleArchetype}
-                  </Text>
+            {similarQueries.map((query, i) => (
+              <TouchableOpacity
+                key={i}
+                style={styles.similarCard}
+                onPress={() => Linking.openURL(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(query)}`)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.similarCardContent}>
+                  <Feather name="search" size={14} color={Colors.white} />
+                  <Text style={styles.similarCardText}>{query.toUpperCase()}</Text>
                 </View>
-              ))}
-            </View>
+                <Feather name="external-link" size={14} color={Colors.textMuted} />
+              </TouchableOpacity>
+            ))}
           </View>
         )}
 
@@ -300,6 +293,13 @@ export default function ResultScreen() {
             <Text style={styles.celebName}>{scanData.celebrityMatch.name}</Text>
             <Text style={styles.celebSimilarity}>{scanData.celebrityMatch.match_percent}% MATCH</Text>
             <Text style={styles.celebReason}>{scanData.celebrityMatch.why}</Text>
+            {scanData.celebrityImageUrl ? (
+              <Image
+                source={{ uri: scanData.celebrityImageUrl }}
+                style={styles.celebImage}
+                resizeMode="cover"
+              />
+            ) : null}
           </View>
         </View>
 
@@ -487,30 +487,27 @@ const styles = StyleSheet.create({
     color: Colors.white,
     letterSpacing: 2,
   },
-  similarGrid: {
+  similarCard: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  similarItem: {
-    width: '31%',
-  },
-  similarThumb: {
-    aspectRatio: 3 / 4,
-    backgroundColor: Colors.darkGray,
     alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
+    justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 14,
+    marginBottom: 8,
   },
-  similarImage: {
-    width: '100%',
-    height: '100%',
+  similarCardContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
   },
-  similarLabel: {
+  similarCardText: {
     fontFamily: 'Outfit_500Medium',
-    fontSize: 10,
-    color: Colors.textSecondary,
-    marginTop: 4,
+    fontSize: 11,
+    color: Colors.white,
+    letterSpacing: 1.5,
+    flex: 1,
   },
   celebCard: {
     borderWidth: 1,
@@ -536,6 +533,11 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  celebImage: {
+    width: '100%',
+    height: 280,
+    marginTop: 12,
   },
   bottomBar: {
     position: 'absolute',

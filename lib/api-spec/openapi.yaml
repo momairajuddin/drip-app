@@ -518,6 +518,9 @@ components:
           type: string
         celebrityMatch:
           $ref: "#/components/schemas/CelebrityMatch"
+        celebrityImageUrl:
+          type: string
+          nullable: true
         gender:
           type: string
         createdAt:

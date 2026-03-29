@@ -35,6 +35,7 @@ export const scansTable = pgTable("scans", {
     match_percent: number;
     why: string;
   }>(),
+  celebrityImageUrl: text("celebrity_image_url"),
   gender: text("gender"),
   fullAnalysis: jsonb("full_analysis"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

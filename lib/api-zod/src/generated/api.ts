@@ -175,6 +175,7 @@ export const GetScanResponse = zod.object({
     match_percent: zod.number(),
     why: zod.string(),
   }),
+  celebrityImageUrl: zod.string().nullish(),
   gender: zod.string(),
   createdAt: zod.coerce.date(),
 });
