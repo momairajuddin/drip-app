@@ -14,9 +14,10 @@ import {
 } from "@expo-google-fonts/outfit";
 import { useFonts } from "expo-font";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, useRouter, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
+import { AppState, Platform } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -54,6 +55,29 @@ function RootLayoutNav() {
   );
 }
 
+function AppForegroundSplash() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const appState = useRef(AppState.currentState);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (
+        appState.current.match(/inactive|background/) &&
+        nextState === "active" &&
+        pathname !== "/"
+      ) {
+        router.replace("/");
+      }
+      appState.current = nextState;
+    });
+    return () => sub.remove();
+  }, [pathname]);
+
+  return null;
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Syne_400Regular,
@@ -84,6 +108,7 @@ export default function RootLayout() {
             <KeyboardProvider>
               <AuthProvider>
                 <DemoProvider>
+                  <AppForegroundSplash />
                   <RootLayoutNav />
                 </DemoProvider>
               </AuthProvider>
