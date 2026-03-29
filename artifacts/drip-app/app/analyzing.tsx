@@ -82,9 +82,16 @@ export default function AnalyzingScreen() {
     );
   }, []);
 
+  const textOpacity = useSharedValue(1);
+
   useEffect(() => {
     const interval = setInterval(() => {
-      setStatusIndex((i) => (i + 1) % STATUS_TEXTS.length);
+      textOpacity.value = withTiming(0, { duration: 300 }, () => {
+        textOpacity.value = withTiming(1, { duration: 300 });
+      });
+      setTimeout(() => {
+        setStatusIndex((i) => (i + 1) % STATUS_TEXTS.length);
+      }, 300);
     }, 2000);
     return () => clearInterval(interval);
   }, []);
@@ -167,6 +174,10 @@ export default function AnalyzingScreen() {
     opacity: dotOpacity.value,
   }));
 
+  const textAnimStyle = useAnimatedStyle(() => ({
+    opacity: textOpacity.value,
+  }));
+
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
 
   return (
@@ -184,7 +195,7 @@ export default function AnalyzingScreen() {
 
       <View style={styles.statusContainer}>
         <Animated.View style={[styles.dot, dotAnimStyle]} />
-        <Text style={styles.statusText}>{STATUS_TEXTS[statusIndex]}</Text>
+        <Animated.Text style={[styles.statusText, textAnimStyle]}>{STATUS_TEXTS[statusIndex]}</Animated.Text>
         {isDemo && <Text style={styles.demoNote}>DEMO MODE</Text>}
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
       </View>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -16,15 +16,26 @@ import { useGetMe } from '@workspace/api-client-react';
 import type { UserProfile } from '@workspace/api-client-react';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
+import { useDemo } from '@/context/DemoContext';
+
+const STYLE_TAGS = ['Minimal', 'Streetwear', 'Classic', 'Avant-Garde', 'Casual', 'Formal', 'Vintage', 'Sporty'];
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, token } = useAuth();
+  const { isDemo } = useDemo();
   const { data: user } = useGetMe();
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
   const userData = user as UserProfile | undefined;
+
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
 
   const handleSignOut = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -38,6 +49,31 @@ export default function SettingsScreen() {
         },
       },
     ]);
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      'This action is permanent and will delete all your data, scan history, and Style DNA profile. Are you sure?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const baseUrl = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
+              await fetch(`${baseUrl}/api/auth/me`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${token}` },
+              });
+            } catch {}
+            await logout();
+            router.replace('/');
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -59,9 +95,31 @@ export default function SettingsScreen() {
           </View>
           <Text style={styles.username}>{userData?.username ?? 'User'}</Text>
           <Text style={styles.email}>{userData?.email ?? ''}</Text>
+          {isDemo && <Text style={styles.demoBadge}>DEMO MODE</Text>}
         </View>
 
         <View style={styles.section}>
+          <Text style={styles.sectionLabel}>STYLE PREFERENCES</Text>
+          <View style={styles.tagsGrid}>
+            {STYLE_TAGS.map((tag) => {
+              const isSelected = selectedTags.includes(tag);
+              return (
+                <TouchableOpacity
+                  key={tag}
+                  style={[styles.tagChip, isSelected && styles.tagChipActive]}
+                  onPress={() => toggleTag(tag)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.tagChipText, isSelected && styles.tagChipTextActive]}>
+                    {tag.toUpperCase()}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.menuSection}>
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => router.push('/premium')}
@@ -77,7 +135,7 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
+        <View style={styles.menuSection}>
           <View style={styles.menuItem}>
             <Feather name="info" size={18} color={Colors.textSecondary} />
             <Text style={styles.menuText}>ABOUT DRIP.</Text>
@@ -88,10 +146,14 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
+        <View style={styles.menuSection}>
           <TouchableOpacity style={styles.menuItem} onPress={handleSignOut}>
             <Feather name="log-out" size={18} color={Colors.error} />
             <Text style={[styles.menuText, { color: Colors.error }]}>SIGN OUT</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.menuItem} onPress={handleDeleteAccount}>
+            <Feather name="trash-2" size={18} color={Colors.error} />
+            <Text style={[styles.menuText, { color: Colors.error }]}>DELETE ACCOUNT</Text>
           </TouchableOpacity>
         </View>
 
@@ -153,7 +215,52 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     marginTop: 4,
   },
+  demoBadge: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 9,
+    color: Colors.gold,
+    letterSpacing: 2,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: Colors.gold,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
   section: {
+    marginBottom: 24,
+  },
+  sectionLabel: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 10,
+    color: Colors.textMuted,
+    letterSpacing: 3,
+    marginBottom: 12,
+  },
+  tagsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tagChip: {
+    borderWidth: 1,
+    borderColor: Colors.border,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  tagChipActive: {
+    borderColor: Colors.gold,
+    backgroundColor: 'rgba(201,168,76,0.1)',
+  },
+  tagChipText: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 10,
+    color: Colors.textSecondary,
+    letterSpacing: 2,
+  },
+  tagChipTextActive: {
+    color: Colors.gold,
+  },
+  menuSection: {
     marginBottom: 24,
     borderWidth: 1,
     borderColor: Colors.border,

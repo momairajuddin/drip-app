@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,9 +10,41 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import Svg, { Polygon, Circle, Line, Polyline } from 'react-native-svg';
+import Animated, {
+  useSharedValue,
+  useAnimatedProps,
+  withTiming,
+  Easing,
+} from 'react-native-reanimated';
 import { useGetStyleDna } from '@workspace/api-client-react';
 import type { StyleDnaResponse, StyleDnaLocked } from '@workspace/api-client-react';
 import { Colors, getTierColor } from '@/constants/colors';
+import { useDemo } from '@/context/DemoContext';
+
+const AnimatedPolygon = Animated.createAnimatedComponent(Polygon);
+
+const DEMO_DNA: StyleDnaResponse = {
+  unlocked: true,
+  totalScans: 12,
+  dominantArchetype: 'Avant-Garde Minimalist',
+  dominantArchetypePercent: 67,
+  avgScores: { fit: 8.2, color: 7.8, coherence: 8.5, trend: 7.4, signature: 9.0 },
+  colorPalette: ['#1A1A1A', '#F5F5DC', '#8B4513', '#2F4F4F', '#C9A84C'],
+  scoreTrend: [
+    { scanId: 1, score: 6.5, date: '2025-12-01' },
+    { scanId: 2, score: 7.2, date: '2025-12-15' },
+    { scanId: 3, score: 7.8, date: '2026-01-01' },
+    { scanId: 4, score: 8.1, date: '2026-01-15' },
+    { scanId: 5, score: 8.7, date: '2026-02-01' },
+  ],
+  bestScan: {
+    id: 5,
+    imagePath: '',
+    overallScore: 8.7,
+    styleArchetype: 'Avant-Garde Minimalist',
+    createdAt: '2026-02-01T00:00:00Z',
+  },
+};
 
 function ScoreTrendChart({ data }: { data: { scanId: number; score: number; date: string }[] }) {
   if (data.length < 2) return null;
@@ -73,12 +105,97 @@ const trendStyles = StyleSheet.create({
   },
 });
 
+function AnimatedRadar({ categories }: { categories: { key: string; value: number }[] }) {
+  const radarSize = 200;
+  const center = radarSize / 2;
+  const radius = 80;
+  const radarProgress = useSharedValue(0);
+
+  useEffect(() => {
+    radarProgress.value = withTiming(1, { duration: 1200, easing: Easing.out(Easing.cubic) });
+  }, []);
+
+  const getPoint = (index: number, value: number) => {
+    const angle = (Math.PI * 2 * index) / 5 - Math.PI / 2;
+    const r = (value / 10) * radius;
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) };
+  };
+
+  const animatedProps = useAnimatedProps(() => {
+    const prog = radarProgress.value;
+    const pts = categories.map((c, i) => {
+      const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+      const r = (c.value / 10) * radius * prog;
+      return `${center + r * Math.cos(angle)},${center + r * Math.sin(angle)}`;
+    }).join(' ');
+    return { points: pts };
+  });
+
+  return (
+    <View style={styles.radarContainer}>
+      <Svg width={radarSize} height={radarSize}>
+        {[0.2, 0.4, 0.6, 0.8, 1.0].map((scale) => {
+          const bg = categories.map((_, i) => {
+            const p = getPoint(i, scale * 10);
+            return `${p.x},${p.y}`;
+          }).join(' ');
+          return (
+            <Polygon
+              key={scale}
+              points={bg}
+              fill="none"
+              stroke={Colors.lightGray}
+              strokeWidth={0.5}
+            />
+          );
+        })}
+        <AnimatedPolygon
+          animatedProps={animatedProps}
+          fill="rgba(201,168,76,0.15)"
+          stroke={Colors.gold}
+          strokeWidth={1.5}
+        />
+        {categories.map((c, i) => {
+          const p = getPoint(i, c.value);
+          return <Circle key={i} cx={p.x} cy={p.y} r={3} fill={Colors.gold} />;
+        })}
+      </Svg>
+      <View style={styles.radarLabels}>
+        {categories.map((c, i) => {
+          const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+          const labelR = radius + 24;
+          const lx = center + labelR * Math.cos(angle);
+          const ly = center + labelR * Math.sin(angle);
+          return (
+            <Text
+              key={c.key}
+              style={[
+                styles.radarLabel,
+                {
+                  position: 'absolute',
+                  left: lx - 30,
+                  top: ly - 8,
+                  width: 60,
+                  textAlign: 'center',
+                },
+              ]}
+            >
+              {c.key.toUpperCase()}
+            </Text>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export default function StyleDnaScreen() {
   const insets = useSafeAreaInsets();
   const { data, isLoading } = useGetStyleDna();
+  const { isDemo } = useDemo();
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
 
-  if (isLoading) {
+  if (isLoading && !isDemo) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
         <ActivityIndicator color={Colors.white} style={{ marginTop: 40 }} />
@@ -86,10 +203,11 @@ export default function StyleDnaScreen() {
     );
   }
 
-  const isUnlocked = data && 'dominantArchetype' in (data as object);
+  const resolvedData = isDemo ? DEMO_DNA : data;
+  const isUnlocked = isDemo || (resolvedData && 'dominantArchetype' in (resolvedData as object));
 
   if (!isUnlocked) {
-    const locked = data as StyleDnaLocked | undefined;
+    const locked = resolvedData as StyleDnaLocked | undefined;
     const scansNeeded = locked?.scansNeeded ?? 5;
     const totalScans = locked?.totalScans ?? 0;
     const progress = totalScans / 5;
@@ -114,12 +232,9 @@ export default function StyleDnaScreen() {
     );
   }
 
-  const dna = data as StyleDnaResponse;
+  const dna = resolvedData as StyleDnaResponse;
   const avgScores = dna.avgScores;
 
-  const radarSize = 200;
-  const center = radarSize / 2;
-  const radius = 80;
   const categories = [
     { key: 'fit', value: avgScores.fit },
     { key: 'color', value: avgScores.color },
@@ -128,22 +243,16 @@ export default function StyleDnaScreen() {
     { key: 'signature', value: avgScores.signature },
   ];
 
-  const getPoint = (index: number, value: number) => {
-    const angle = (Math.PI * 2 * index) / 5 - Math.PI / 2;
-    const r = (value / 10) * radius;
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) };
-  };
-
-  const points = categories.map((c, i) => getPoint(i, c.value));
-  const polygonPoints = points.map((p) => `${p.x},${p.y}`).join(' ');
-
   return (
     <ScrollView
       style={[styles.container, { paddingTop: insets.top + webTopPadding }]}
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={styles.header}>STYLE DNA</Text>
+      <View style={styles.headerRow}>
+        <Text style={styles.header}>STYLE DNA</Text>
+        {isDemo && <Text style={styles.demoBadge}>DEMO</Text>}
+      </View>
 
       <View style={styles.archetypeSection}>
         <Text style={styles.archetypeLabel}>DOMINANT ARCHETYPE</Text>
@@ -151,59 +260,7 @@ export default function StyleDnaScreen() {
         <Text style={styles.archetypePercent}>{dna.dominantArchetypePercent}% OF YOUR SCANS</Text>
       </View>
 
-      <View style={styles.radarContainer}>
-        <Svg width={radarSize} height={radarSize}>
-          {[0.2, 0.4, 0.6, 0.8, 1.0].map((scale) => {
-            const bg = categories.map((_, i) => {
-              const p = getPoint(i, scale * 10);
-              return `${p.x},${p.y}`;
-            }).join(' ');
-            return (
-              <Polygon
-                key={scale}
-                points={bg}
-                fill="none"
-                stroke={Colors.lightGray}
-                strokeWidth={0.5}
-              />
-            );
-          })}
-          <Polygon
-            points={polygonPoints}
-            fill="rgba(201,168,76,0.15)"
-            stroke={Colors.gold}
-            strokeWidth={1.5}
-          />
-          {points.map((p, i) => (
-            <Circle key={i} cx={p.x} cy={p.y} r={3} fill={Colors.gold} />
-          ))}
-        </Svg>
-        <View style={styles.radarLabels}>
-          {categories.map((c, i) => {
-            const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
-            const labelR = radius + 24;
-            const lx = center + labelR * Math.cos(angle);
-            const ly = center + labelR * Math.sin(angle);
-            return (
-              <Text
-                key={c.key}
-                style={[
-                  styles.radarLabel,
-                  {
-                    position: 'absolute',
-                    left: lx - 30,
-                    top: ly - 8,
-                    width: 60,
-                    textAlign: 'center',
-                  },
-                ]}
-              >
-                {c.key.toUpperCase()}
-              </Text>
-            );
-          })}
-        </View>
-      </View>
+      <AnimatedRadar categories={categories} />
 
       {dna.scoreTrend.length >= 2 && (
         <View style={styles.section}>
@@ -253,12 +310,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 120,
   },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 16,
+  },
   header: {
     fontFamily: 'Outfit_700Bold',
     fontSize: 13,
     color: Colors.white,
     letterSpacing: 4,
-    paddingVertical: 16,
+  },
+  demoBadge: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 9,
+    color: Colors.gold,
+    letterSpacing: 2,
+    borderWidth: 1,
+    borderColor: Colors.gold,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
   lockedContent: {
     alignItems: 'center',
