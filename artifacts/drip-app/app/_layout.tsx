@@ -14,10 +14,18 @@ import {
 } from "@expo-google-fonts/outfit";
 import { useFonts } from "expo-font";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack, useRouter, usePathname } from "expo-router";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useEffect, useRef } from "react";
-import { AppState, Platform } from "react-native";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { View, Text, StyleSheet, AppState, Platform } from "react-native";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  withDelay,
+  Easing,
+  runOnJS,
+} from "react-native-reanimated";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -55,38 +63,75 @@ function RootLayoutNav() {
   );
 }
 
-function SplashGuard() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const appState = useRef(AppState.currentState);
-  const hasShownSplash = useRef(false);
+function SplashOverlay({ onFinish }: { onFinish: () => void }) {
+  const opacity = useSharedValue(0);
+  const dotOpacity = useSharedValue(0);
+  const fadeOut = useSharedValue(1);
+
+  const dismiss = useCallback(() => {
+    onFinish();
+  }, [onFinish]);
 
   useEffect(() => {
-    if (!hasShownSplash.current && pathname !== "/") {
-      hasShownSplash.current = true;
-      router.replace("/");
-    } else {
-      hasShownSplash.current = true;
-    }
+    opacity.value = withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) });
+    dotOpacity.value = withDelay(400, withTiming(1, { duration: 600 }));
+
+    const timer = setTimeout(() => {
+      fadeOut.value = withTiming(0, { duration: 400 }, (finished) => {
+        if (finished) {
+          runOnJS(dismiss)();
+        }
+      });
+    }, 1800);
+    return () => clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (Platform.OS === "web") return;
-    const sub = AppState.addEventListener("change", (nextState) => {
-      if (
-        appState.current.match(/inactive|background/) &&
-        nextState === "active" &&
-        pathname !== "/"
-      ) {
-        router.replace("/");
-      }
-      appState.current = nextState;
-    });
-    return () => sub.remove();
-  }, [pathname]);
+  const containerAnim = useAnimatedStyle(() => ({
+    opacity: fadeOut.value,
+  }));
 
-  return null;
+  const textAnim = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }));
+
+  const dotAnim = useAnimatedStyle(() => ({
+    opacity: dotOpacity.value,
+  }));
+
+  return (
+    <Animated.View style={[splashStyles.overlay, containerAnim]} pointerEvents="none">
+      <Animated.View style={[splashStyles.logoContainer, textAnim]}>
+        <Text style={splashStyles.logo}>DRIP</Text>
+        <Animated.Text style={[splashStyles.dot, dotAnim]}>.</Animated.Text>
+      </Animated.View>
+    </Animated.View>
+  );
 }
+
+const splashStyles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.black,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 9999,
+  },
+  logoContainer: {
+    flexDirection: "row",
+    alignItems: "baseline",
+  },
+  logo: {
+    fontFamily: "Syne_700Bold",
+    fontSize: 64,
+    color: Colors.white,
+    letterSpacing: 8,
+  },
+  dot: {
+    fontFamily: "Syne_700Bold",
+    fontSize: 64,
+    color: Colors.white,
+  },
+});
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -102,11 +147,28 @@ export default function RootLayout() {
     Outfit_700Bold,
   });
 
+  const [showSplash, setShowSplash] = useState(true);
+  const appState = useRef(AppState.currentState);
+
   useEffect(() => {
     if (fontsLoaded || fontError) {
       SplashScreen.hideAsync();
     }
   }, [fontsLoaded, fontError]);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    const sub = AppState.addEventListener("change", (nextState) => {
+      if (
+        appState.current.match(/inactive|background/) &&
+        nextState === "active"
+      ) {
+        setShowSplash(true);
+      }
+      appState.current = nextState;
+    });
+    return () => sub.remove();
+  }, []);
 
   if (!fontsLoaded && !fontError) return null;
 
@@ -118,8 +180,8 @@ export default function RootLayout() {
             <KeyboardProvider>
               <AuthProvider>
                 <DemoProvider>
-                  <SplashGuard />
                   <RootLayoutNav />
+                  {showSplash && <SplashOverlay onFinish={() => setShowSplash(false)} />}
                 </DemoProvider>
               </AuthProvider>
             </KeyboardProvider>
