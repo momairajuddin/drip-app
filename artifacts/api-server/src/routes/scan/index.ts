@@ -167,7 +167,7 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
   }
 });
 
-router.get("/uploads/:filename", authMiddleware, async (req: AuthRequest, res): Promise<void> => {
+router.get("/uploads/:filename", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.filename) ? req.params.filename[0] : req.params.filename;
   const filename = path.basename(raw);
   const filepath = path.join(UPLOADS_DIR, filename);
@@ -177,12 +177,7 @@ router.get("/uploads/:filename", authMiddleware, async (req: AuthRequest, res): 
     return;
   }
 
-  const userPrefix = `scan_${req.userId}_`;
-  if (!filename.startsWith(userPrefix)) {
-    res.status(403).json({ error: "Not authorized" });
-    return;
-  }
-
+  res.set("Cache-Control", "public, max-age=86400");
   res.sendFile(filepath);
 });
 
