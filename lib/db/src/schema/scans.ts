@@ -6,6 +6,7 @@ import { usersTable } from "./users";
 export const scansTable = pgTable("scans", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull().references(() => usersTable.id),
+  imageHash: text("image_hash"),
   imagePath: text("image_path").notNull(),
   overallScore: real("overall_score").notNull(),
   fitScore: real("fit_score"),

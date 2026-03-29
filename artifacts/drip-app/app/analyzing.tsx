@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 import { useDemo } from '@/context/DemoContext';
-import { uploadScan } from '@/lib/api';
+import { uploadScan, DuplicateScanError } from '@/lib/api';
 
 const STATUS_TEXTS = [
   'ANALYZING SILHOUETTE',
@@ -56,6 +56,7 @@ export default function AnalyzingScreen() {
   const insets = useSafeAreaInsets();
   const [statusIndex, setStatusIndex] = useState(0);
   const [error, setError] = useState('');
+  const [duplicateScanId, setDuplicateScanId] = useState<number | null>(null);
 
   const scanLineY = useSharedValue(0);
   const photoScale = useSharedValue(1);
@@ -128,6 +129,14 @@ export default function AnalyzingScreen() {
           params: { scanId: String(result.id) },
         });
       } catch (err: unknown) {
+        if (err instanceof DuplicateScanError) {
+          if (Platform.OS !== 'web') {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          }
+          setDuplicateScanId(err.existingScanId);
+          setError("You've already scanned this outfit");
+          return;
+        }
         const message = err instanceof Error ? err.message : 'Failed to analyze';
         setError(message);
       }
@@ -174,39 +183,72 @@ export default function AnalyzingScreen() {
         {error ? (
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
-              style={styles.retryBtn}
-              onPress={() => {
-                setError('');
-                if (imageUri && token) {
-                  const retry = async () => {
-                    try {
-                      const result = await uploadScan(imageUri);
-                      if (Platform.OS !== 'web') {
-                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                      }
-                      router.replace({
-                        pathname: '/result',
-                        params: { scanId: String(result.id) },
-                      });
-                    } catch (err: unknown) {
-                      const message = err instanceof Error ? err.message : 'Failed to analyze';
-                      setError(message);
+            {duplicateScanId ? (
+              <>
+                <TouchableOpacity
+                  style={styles.retryBtn}
+                  onPress={() => {
+                    router.replace({
+                      pathname: '/result',
+                      params: { scanId: String(duplicateScanId) },
+                    });
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.retryText}>VIEW EXISTING RESULT</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => router.back()}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.backText}>GO BACK</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <TouchableOpacity
+                  style={styles.retryBtn}
+                  onPress={() => {
+                    setError('');
+                    if (imageUri && token) {
+                      const retry = async () => {
+                        try {
+                          const result = await uploadScan(imageUri);
+                          if (Platform.OS !== 'web') {
+                            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                          }
+                          router.replace({
+                            pathname: '/result',
+                            params: { scanId: String(result.id) },
+                          });
+                        } catch (err: unknown) {
+                          if (err instanceof DuplicateScanError) {
+                            if (Platform.OS !== 'web') {
+                              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                            }
+                            setDuplicateScanId(err.existingScanId);
+                            setError("You've already scanned this outfit");
+                            return;
+                          }
+                          const message = err instanceof Error ? err.message : 'Failed to analyze';
+                          setError(message);
+                        }
+                      };
+                      retry();
                     }
-                  };
-                  retry();
-                }
-              }}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.retryText}>TRY AGAIN</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => router.back()}
-              activeOpacity={0.7}
-            >
-              <Text style={styles.backText}>GO BACK</Text>
-            </TouchableOpacity>
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.retryText}>TRY AGAIN</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => router.back()}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.backText}>GO BACK</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         ) : null}
       </View>

@@ -7,6 +7,15 @@ export class UnauthorizedError extends Error {
   }
 }
 
+export class DuplicateScanError extends Error {
+  existingScanId: number;
+  constructor(existingScanId: number) {
+    super("You've already scanned this outfit");
+    this.name = 'DuplicateScanError';
+    this.existingScanId = existingScanId;
+  }
+}
+
 let authToken: string | null = null;
 
 export function setApiToken(token: string | null) {
@@ -51,6 +60,14 @@ export async function uploadScan(imageUri: string): Promise<{ id: number }> {
 
   if (res.status === 401) {
     throw new UnauthorizedError();
+  }
+
+  if (res.status === 409) {
+    const body = await res.json().catch(() => ({}));
+    const dupBody = body as { duplicate?: boolean; existingScanId?: number };
+    if (dupBody.duplicate && dupBody.existingScanId) {
+      throw new DuplicateScanError(dupBody.existingScanId);
+    }
   }
 
   if (!res.ok) {

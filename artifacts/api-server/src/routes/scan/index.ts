@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
 import multer from "multer";
 import sharp from "sharp";
+import crypto from "crypto";
 import path from "path";
 import fs from "fs";
-import { eq, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { db, usersTable, scansTable } from "@workspace/db";
 import { openai } from "@workspace/integrations-openai-ai-server";
 import { authMiddleware, type AuthRequest } from "../../middlewares/auth";
@@ -45,6 +46,23 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
   }
 
   const imageBuffer = await sharp(filepath).toBuffer();
+  const imageHash = crypto.createHash("sha256").update(imageBuffer).digest("hex");
+
+  const [existingDupe] = await db.select({ id: scansTable.id })
+    .from(scansTable)
+    .where(and(eq(scansTable.userId, userId), eq(scansTable.imageHash, imageHash)))
+    .limit(1);
+
+  if (existingDupe) {
+    fs.unlinkSync(filepath);
+    res.status(409).json({
+      duplicate: true,
+      existingScanId: existingDupe.id,
+      message: "You've already scanned this outfit",
+    });
+    return;
+  }
+
   const base64Image = imageBuffer.toString("base64");
 
   let analysis;
@@ -103,6 +121,7 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
   try {
     const [scan] = await db.insert(scansTable).values({
       userId,
+      imageHash,
       imagePath,
       overallScore: analysis.overall_score,
       fitScore: analysis.scores.fit.score,
@@ -161,7 +180,23 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
       gender: scan.gender,
       createdAt: scan.createdAt.toISOString(),
     });
-  } catch (err) {
+  } catch (err: unknown) {
+    const pgErr = err as { code?: string };
+    if (pgErr.code === "23505") {
+      const [existing] = await db.select({ id: scansTable.id })
+        .from(scansTable)
+        .where(and(eq(scansTable.userId, userId), eq(scansTable.imageHash, imageHash)))
+        .limit(1);
+      if (existing) {
+        fs.unlinkSync(filepath);
+        res.status(409).json({
+          duplicate: true,
+          existingScanId: existing.id,
+          message: "You've already scanned this outfit",
+        });
+        return;
+      }
+    }
     logger.error({ err }, "Failed to save scan result");
     res.status(500).json({ error: "Failed to save analysis results. Please try again." });
   }
