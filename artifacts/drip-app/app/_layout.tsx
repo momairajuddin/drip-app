@@ -47,6 +47,7 @@ function RootLayoutNav() {
       <Stack.Screen name="analyzing" options={{ gestureEnabled: false }} />
       <Stack.Screen name="result" options={{ presentation: "card" }} />
       <Stack.Screen name="settings" options={{ presentation: "card" }} />
+      <Stack.Screen name="camera" options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
       <Stack.Screen name="premium" options={{ presentation: "modal" }} />
     </Stack>
   );

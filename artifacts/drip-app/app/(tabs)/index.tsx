@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  Image,
   Platform,
   Alert,
 } from 'react-native';
@@ -16,12 +15,11 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useListScans } from '@workspace/api-client-react';
-import { Colors } from '@/constants/colors';
-import { Fonts } from '@/constants/typography';
+import { Colors, getTierColor } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 import { useDemo } from '@/context/DemoContext';
 
-export default function CameraScreen() {
+export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { handleLogoTap, isDemo } = useDemo();
@@ -47,27 +45,11 @@ export default function CameraScreen() {
     }
   };
 
-  const takePhoto = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
-    if (status !== 'granted') {
-      Alert.alert('Permission needed', 'Camera access is required to rate your fit.');
-      return;
+  const openCamera = () => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     }
-
-    const result = await ImagePicker.launchCameraAsync({
-      quality: 0.8,
-      base64: false,
-    });
-
-    if (!result.canceled && result.assets[0]) {
-      if (Platform.OS !== 'web') {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      }
-      router.push({
-        pathname: '/analyzing',
-        params: { imageUri: result.assets[0].uri },
-      });
-    }
+    router.push('/camera');
   };
 
   const recentItems = Array.isArray(recentScans) ? recentScans.slice(0, 4) : [];
@@ -101,10 +83,11 @@ export default function CameraScreen() {
         <View style={styles.cornerBL} />
         <View style={styles.cornerBR} />
         <Feather name="camera" size={40} color={Colors.textMuted} style={styles.cameraIcon} />
+        <Text style={styles.viewfinderHint}>STRIKE A POSE</Text>
       </View>
 
       <View style={styles.actions}>
-        <TouchableOpacity style={styles.rateBtn} onPress={takePhoto} activeOpacity={0.8}>
+        <TouchableOpacity style={styles.rateBtn} onPress={openCamera} activeOpacity={0.8}>
           <Text style={styles.rateBtnText}>RATE MY FIT</Text>
         </TouchableOpacity>
 
@@ -117,14 +100,14 @@ export default function CameraScreen() {
         <View style={styles.recentSection}>
           <Text style={styles.recentLabel}>RECENT</Text>
           <View style={styles.recentRow}>
-            {recentItems.map((scan: { id: number; imagePath?: string; overallScore: number }) => (
+            {recentItems.map((scan: { id: number; overallScore: number }) => (
               <TouchableOpacity
                 key={scan.id}
                 style={styles.recentThumb}
                 onPress={() => router.push({ pathname: '/result', params: { scanId: String(scan.id) } })}
               >
                 <View style={styles.recentThumbInner}>
-                  <Text style={styles.recentScore}>{scan.overallScore}</Text>
+                  <Text style={[styles.recentScore, { color: getTierColor(scan.overallScore) }]}>{scan.overallScore}</Text>
                 </View>
               </TouchableOpacity>
             ))}
@@ -196,6 +179,14 @@ const styles = StyleSheet.create({
   },
   cameraIcon: {
     position: 'absolute',
+  },
+  viewfinderHint: {
+    position: 'absolute',
+    bottom: 20,
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 10,
+    color: 'rgba(255,255,255,0.3)',
+    letterSpacing: 4,
   },
   cornerTL: {
     position: 'absolute',
@@ -291,6 +282,5 @@ const styles = StyleSheet.create({
   recentScore: {
     fontFamily: 'CormorantGaramond_700Bold',
     fontSize: 18,
-    color: Colors.gold,
   },
 });

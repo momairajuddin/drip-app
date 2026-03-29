@@ -9,9 +9,91 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import Svg, { Polygon, Circle } from 'react-native-svg';
+import Svg, { Polygon, Circle, Line, Polyline } from 'react-native-svg';
 import { useGetStyleDna } from '@workspace/api-client-react';
 import { Colors, getTierColor } from '@/constants/colors';
+
+function ScoreTrendChart({ data }: { data: { scanId: number; score: number; date: string }[] }) {
+  if (!data || data.length < 2) return null;
+
+  const width = 300;
+  const height = 120;
+  const paddingX = 20;
+  const paddingY = 15;
+  const chartW = width - paddingX * 2;
+  const chartH = height - paddingY * 2;
+
+  const maxScore = 10;
+  const minScore = 0;
+
+  const points = data.map((d, i) => {
+    const x = paddingX + (i / (data.length - 1)) * chartW;
+    const y = paddingY + chartH - ((d.score - minScore) / (maxScore - minScore)) * chartH;
+    return { x, y, score: d.score };
+  });
+
+  const polylinePoints = points.map((p) => `${p.x},${p.y}`).join(' ');
+
+  return (
+    <View style={trendStyles.container}>
+      <Svg width={width} height={height}>
+        {[2, 4, 6, 8, 10].map((val) => {
+          const y = paddingY + chartH - ((val - minScore) / (maxScore - minScore)) * chartH;
+          return (
+            <Line
+              key={val}
+              x1={paddingX}
+              y1={y}
+              x2={width - paddingX}
+              y2={y}
+              stroke={Colors.lightGray}
+              strokeWidth={0.5}
+              strokeDasharray="4 4"
+            />
+          );
+        })}
+        <Polyline
+          points={polylinePoints}
+          fill="none"
+          stroke={Colors.gold}
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {points.map((p, i) => (
+          <Circle
+            key={i}
+            cx={p.x}
+            cy={p.y}
+            r={3}
+            fill={Colors.gold}
+          />
+        ))}
+      </Svg>
+      <View style={trendStyles.labels}>
+        <Text style={trendStyles.label}>0</Text>
+        <Text style={trendStyles.label}>5</Text>
+        <Text style={trendStyles.label}>10</Text>
+      </View>
+    </View>
+  );
+}
+
+const trendStyles = StyleSheet.create({
+  container: {
+    marginBottom: 28,
+  },
+  labels: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
+  label: {
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 9,
+    color: Colors.textMuted,
+  },
+});
 
 export default function StyleDnaScreen() {
   const insets = useSafeAreaInsets();
@@ -28,6 +110,7 @@ export default function StyleDnaScreen() {
     colorPalette?: string[];
     scoreTrend?: { scanId: number; score: number; date: string }[];
     bestScan?: { id: number; overallScore: number; styleArchetype?: string };
+    archetypeDistribution?: { archetype: string; count: number; percent: number }[];
   } | undefined;
 
   if (isLoading) {
@@ -152,6 +235,30 @@ export default function StyleDnaScreen() {
           })}
         </View>
       </View>
+
+      {dna.scoreTrend && dna.scoreTrend.length >= 2 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>SCORE TREND</Text>
+          <ScoreTrendChart data={dna.scoreTrend} />
+        </View>
+      )}
+
+      {dna.archetypeDistribution && dna.archetypeDistribution.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>ARCHETYPE BREAKDOWN</Text>
+          {dna.archetypeDistribution.map((arch, i) => (
+            <View key={i} style={styles.archDistItem}>
+              <View style={styles.archDistHeader}>
+                <Text style={styles.archDistName}>{arch.archetype}</Text>
+                <Text style={styles.archDistPercent}>{arch.percent}%</Text>
+              </View>
+              <View style={styles.archDistBar}>
+                <View style={[styles.archDistFill, { width: `${arch.percent}%` }]} />
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
 
       {dna.colorPalette && dna.colorPalette.length > 0 && (
         <View style={styles.section}>
@@ -294,6 +401,34 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     letterSpacing: 3,
     marginBottom: 14,
+  },
+  archDistItem: {
+    marginBottom: 12,
+  },
+  archDistHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  archDistName: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 12,
+    color: Colors.white,
+  },
+  archDistPercent: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 12,
+    color: Colors.gold,
+  },
+  archDistBar: {
+    height: 3,
+    backgroundColor: Colors.lightGray,
+    borderRadius: 1,
+  },
+  archDistFill: {
+    height: 3,
+    backgroundColor: Colors.gold,
+    borderRadius: 1,
   },
   paletteRow: {
     flexDirection: 'row',

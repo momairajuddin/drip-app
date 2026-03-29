@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,22 +8,84 @@ import {
   Linking,
   Platform,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import Svg, { Circle as SvgCircle } from 'react-native-svg';
 import { useGetScan, useGetSimilarOutfits } from '@workspace/api-client-react';
 import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
 import { ScoreDisplay } from '@/components/ScoreDisplay';
 import { CategoryBar } from '@/components/CategoryBar';
+import { ShareCardCapture, shareImage } from '@/components/ShareCard';
+
+function OccasionRing({ score, label }: { score: number; label: string }) {
+  const size = 60;
+  const strokeWidth = 3;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const progress = (score / 10) * circumference;
+  const tierColor = getTierColor(score);
+
+  return (
+    <View style={ringStyles.container}>
+      <Svg width={size} height={size}>
+        <SvgCircle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={Colors.lightGray}
+          strokeWidth={strokeWidth}
+          fill="none"
+        />
+        <SvgCircle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={tierColor}
+          strokeWidth={strokeWidth}
+          fill="none"
+          strokeDasharray={`${progress} ${circumference - progress}`}
+          strokeDashoffset={circumference / 4}
+          strokeLinecap="round"
+        />
+      </Svg>
+      <Text style={[ringStyles.score, { color: tierColor }]}>{score}</Text>
+      <Text style={ringStyles.label}>{String(label).toUpperCase()}</Text>
+    </View>
+  );
+}
+
+const ringStyles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  score: {
+    fontFamily: 'CormorantGaramond_700Bold',
+    fontSize: 18,
+    position: 'absolute',
+    top: 18,
+  },
+  label: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 8,
+    color: Colors.textMuted,
+    letterSpacing: 1,
+    marginTop: 6,
+  },
+});
 
 export default function ResultScreen() {
   const { scanId } = useLocalSearchParams<{ scanId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const id = parseInt(scanId ?? '0', 10);
+  const [shareCardUri, setShareCardUri] = useState<string | null>(null);
+  const [isCapturing, setIsCapturing] = useState(false);
 
   const { data: scan, isLoading } = useGetScan(id, { query: { enabled: id > 0 } });
   const { data: similar } = useGetSimilarOutfits(id, { query: { enabled: id > 0 } });
@@ -41,6 +103,7 @@ export default function ResultScreen() {
 
   const scanData = scan as {
     overallScore: number;
+    imageUrl?: string;
     styleArchetype?: string;
     archetypeDescription?: string;
     vibeTags?: string[];
@@ -62,15 +125,40 @@ export default function ResultScreen() {
   const scores = scanData.scores ?? {};
   const similarList = Array.isArray(similar) ? similar : [];
 
-  const handleShare = () => {
-    if (Platform.OS !== 'web') {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  const handleShare = async () => {
+    if (Platform.OS === 'web') {
+      if (Platform.OS !== 'web') {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      return;
     }
+    setIsCapturing(true);
   };
+
+  const onShareCardCaptured = useCallback(async (uri: string) => {
+    setIsCapturing(false);
+    setShareCardUri(uri);
+    await shareImage(uri);
+  }, []);
+
+  const imageUrl = scanData.imageUrl
+    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}${scanData.imageUrl}`
+    : null;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
       <StatusBar style="light" />
+
+      {isCapturing && (
+        <ShareCardCapture
+          score={scanData.overallScore}
+          archetype={scanData.styleArchetype}
+          vibeTags={scanData.vibeTags}
+          scores={scanData.scores}
+          celebrityMatch={scanData.celebrityMatch}
+          onCapture={onShareCardCaptured}
+        />
+      )}
 
       <View style={styles.topBar}>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
@@ -84,8 +172,14 @@ export default function ResultScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {imageUrl && (
+          <View style={styles.photoContainer}>
+            <Image source={{ uri: imageUrl }} style={styles.photo} resizeMode="cover" />
+          </View>
+        )}
+
         <View style={[styles.scoreCard, { borderColor: tierColor }]}>
-          <ScoreDisplay score={scanData.overallScore} size="large" />
+          <ScoreDisplay score={scanData.overallScore} size="large" animated={true} />
           {scanData.styleArchetype && (
             <Text style={styles.archetype}>{scanData.styleArchetype}</Text>
           )}
@@ -136,12 +230,7 @@ export default function ResultScreen() {
             <Text style={styles.sectionTitle}>OCCASION MATCH</Text>
             <View style={styles.occasionRow}>
               {scanData.occasionMatch.slice(0, 3).map((occ, i) => (
-                <View key={i} style={styles.occasionItem}>
-                  <Text style={[styles.occasionScore, { color: getTierColor(occ.score) }]}>
-                    {occ.score}
-                  </Text>
-                  <Text style={styles.occasionLabel}>{String(occ.occasion).toUpperCase()}</Text>
-                </View>
+                <OccasionRing key={i} score={occ.score} label={occ.occasion} />
               ))}
             </View>
           </View>
@@ -184,7 +273,7 @@ export default function ResultScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>SIMILAR DRIP</Text>
             <View style={styles.similarGrid}>
-              {similarList.slice(0, 6).map((outfit: { id: number; description?: string; styleArchetype?: string }, i: number) => (
+              {similarList.slice(0, 6).map((outfit: { id: number; description?: string; styleArchetype?: string; tags?: string[] }, i: number) => (
                 <View key={outfit.id ?? i} style={styles.similarItem}>
                   <View style={styles.similarThumb}>
                     <Feather name="image" size={20} color={Colors.textMuted} />
@@ -192,6 +281,11 @@ export default function ResultScreen() {
                   <Text style={styles.similarLabel} numberOfLines={1}>
                     {outfit.styleArchetype ?? 'Style'}
                   </Text>
+                  {outfit.description && (
+                    <Text style={styles.similarDesc} numberOfLines={2}>
+                      {outfit.description}
+                    </Text>
+                  )}
                 </View>
               ))}
             </View>
@@ -261,6 +355,15 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
+  },
+  photoContainer: {
+    height: 200,
+    marginBottom: 20,
+    overflow: 'hidden',
+  },
+  photo: {
+    width: '100%',
+    height: '100%',
   },
   scoreCard: {
     borderWidth: 1,
@@ -338,24 +441,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
   },
-  occasionItem: {
-    flex: 1,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingVertical: 14,
-  },
-  occasionScore: {
-    fontFamily: 'CormorantGaramond_700Bold',
-    fontSize: 24,
-  },
-  occasionLabel: {
-    fontFamily: 'Outfit_500Medium',
-    fontSize: 8,
-    color: Colors.textMuted,
-    letterSpacing: 1,
-    marginTop: 4,
-  },
   upgradeCard: {
     borderWidth: 1,
     borderColor: Colors.border,
@@ -407,7 +492,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   similarItem: {
-    width: '30%',
+    width: '31%',
   },
   similarThumb: {
     aspectRatio: 3 / 4,
@@ -416,10 +501,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   similarLabel: {
-    fontFamily: 'Outfit_400Regular',
+    fontFamily: 'Outfit_500Medium',
     fontSize: 10,
-    color: Colors.textMuted,
+    color: Colors.textSecondary,
     marginTop: 4,
+  },
+  similarDesc: {
+    fontFamily: 'Outfit_400Regular',
+    fontSize: 9,
+    color: Colors.textMuted,
+    marginTop: 2,
+    lineHeight: 12,
   },
   celebCard: {
     borderWidth: 1,

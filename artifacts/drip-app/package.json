@@ -59,6 +59,8 @@
     "@expo-google-fonts/cormorant-garamond": "^0.4.1",
     "@expo-google-fonts/outfit": "^0.4.3",
     "expo-camera": "~17.0.10",
-    "expo-secure-store": "~15.0.8"
+    "expo-secure-store": "~15.0.8",
+    "expo-sharing": "~14.0.8",
+    "react-native-view-shot": "~4.0.3"
   }
 }

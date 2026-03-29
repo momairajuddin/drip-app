@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import { Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
 
 interface DemoContextType {
   isDemo: boolean;
@@ -24,14 +26,17 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     } else {
       setTapCount((prev) => {
         const next = prev + 1;
-        if (next >= 5) {
+        if (next >= 5 && !isDemo) {
           setIsDemo(true);
+          if (Platform.OS !== 'web') {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          }
         }
         return next;
       });
     }
     lastTapRef.current = now;
-  }, []);
+  }, [isDemo]);
 
   return (
     <DemoContext.Provider value={{ isDemo, tapCount, handleLogoTap }}>
