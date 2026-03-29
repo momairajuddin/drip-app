@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  Image,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -14,17 +13,13 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useListScans } from '@workspace/api-client-react';
-import type { ScanSummary } from '@workspace/api-client-react';
-import { Colors, getTierColor } from '@/constants/colors';
+import { Colors } from '@/constants/colors';
 import { useDemo } from '@/context/DemoContext';
-import { getImageUrl } from '@/lib/api';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { handleLogoTap, isDemo } = useDemo();
-  const { data: recentScans } = useListScans({ sort: 'recent' });
 
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
 
@@ -52,8 +47,6 @@ export default function HomeScreen() {
     }
     router.push('/camera');
   };
-
-  const recentItems = (Array.isArray(recentScans) ? recentScans.slice(0, 4) : []) as ScanSummary[];
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
@@ -96,35 +89,6 @@ export default function HomeScreen() {
           <Text style={styles.uploadText}>UPLOAD FROM GALLERY</Text>
         </TouchableOpacity>
       </View>
-
-      {recentItems.length > 0 && (
-        <View style={styles.recentSection}>
-          <Text style={styles.recentLabel}>RECENT</Text>
-          <View style={styles.recentRow}>
-            {recentItems.map((scan) => {
-              const imgUrl = scan.imagePath ? getImageUrl(scan.imagePath) : null;
-              return (
-                <TouchableOpacity
-                  key={scan.id}
-                  style={styles.recentThumb}
-                  onPress={() => router.push({ pathname: '/result', params: { scanId: String(scan.id) } })}
-                >
-                  {imgUrl ? (
-                    <Image source={{ uri: imgUrl }} style={styles.recentThumbImage} resizeMode="cover" />
-                  ) : (
-                    <View style={styles.recentThumbInner}>
-                      <Feather name="image" size={16} color={Colors.textMuted} />
-                    </View>
-                  )}
-                  <View style={[styles.recentScoreBadge, { backgroundColor: getTierColor(scan.overallScore) }]}>
-                    <Text style={styles.recentScoreText}>{scan.overallScore}</Text>
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-      )}
     </View>
   );
 }
@@ -174,7 +138,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
-    maxHeight: '55%',
   },
   crosshairV: {
     position: 'absolute',
@@ -242,6 +205,7 @@ const styles = StyleSheet.create({
   actions: {
     paddingHorizontal: 20,
     paddingTop: 24,
+    paddingBottom: 24,
     alignItems: 'center',
     gap: 16,
   },
@@ -263,49 +227,5 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.textSecondary,
     letterSpacing: 3,
-  },
-  recentSection: {
-    paddingHorizontal: 20,
-    paddingTop: 24,
-    paddingBottom: 12,
-  },
-  recentLabel: {
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 10,
-    color: Colors.textMuted,
-    letterSpacing: 3,
-    marginBottom: 10,
-  },
-  recentRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  recentThumb: {
-    width: 64,
-    height: 64,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  recentThumbImage: {
-    width: '100%',
-    height: '100%',
-  },
-  recentThumbInner: {
-    flex: 1,
-    backgroundColor: Colors.mediumGray,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  recentScoreBadge: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-  },
-  recentScoreText: {
-    fontFamily: 'Outfit_700Bold',
-    fontSize: 9,
-    color: Colors.black,
   },
 });
