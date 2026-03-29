@@ -66,7 +66,7 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
           },
         ],
       }),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 15000)),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 30000)),
     ]);
 
     const content = response.choices[0]?.message?.content;
@@ -85,68 +85,86 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
     analysis = getRandomFallback();
   }
 
+  if (
+    !analysis ||
+    typeof analysis.overall_score !== "number" ||
+    !analysis.scores?.fit?.score ||
+    !analysis.scores?.color?.score ||
+    !analysis.scores?.style_coherence?.score ||
+    !analysis.scores?.trend_alignment?.score ||
+    !analysis.scores?.signature_factor?.score
+  ) {
+    logger.warn({ analysis }, "AI returned malformed response, using fallback");
+    analysis = getRandomFallback();
+  }
+
   const imagePath = `/api/uploads/${filename}`;
 
-  const [scan] = await db.insert(scansTable).values({
-    userId,
-    imagePath,
-    overallScore: analysis.overall_score,
-    fitScore: analysis.scores.fit.score,
-    colorScore: analysis.scores.color.score,
-    coherenceScore: analysis.scores.style_coherence.score,
-    trendScore: analysis.scores.trend_alignment.score,
-    signatureScore: analysis.scores.signature_factor.score,
-    styleArchetype: analysis.style_archetype,
-    archetypeDescription: analysis.archetype_description,
-    vibeTags: analysis.vibe_tags,
-    bestElement: analysis.best_element,
-    weakestElement: analysis.weakest_element,
-    occasionMatch: analysis.occasion_match,
-    upgrades: analysis.upgrades,
-    similarQueries: analysis.similar_queries,
-    colorPalette: analysis.color_palette,
-    season: analysis.season,
-    celebrityMatch: analysis.celebrity_match,
-    gender: analysis.gender,
-    fullAnalysis: analysis,
-  }).returning();
+  try {
+    const [scan] = await db.insert(scansTable).values({
+      userId,
+      imagePath,
+      overallScore: analysis.overall_score,
+      fitScore: analysis.scores.fit.score,
+      colorScore: analysis.scores.color.score,
+      coherenceScore: analysis.scores.style_coherence.score,
+      trendScore: analysis.scores.trend_alignment.score,
+      signatureScore: analysis.scores.signature_factor.score,
+      styleArchetype: analysis.style_archetype,
+      archetypeDescription: analysis.archetype_description,
+      vibeTags: analysis.vibe_tags,
+      bestElement: analysis.best_element,
+      weakestElement: analysis.weakest_element,
+      occasionMatch: analysis.occasion_match,
+      upgrades: analysis.upgrades,
+      similarQueries: analysis.similar_queries,
+      colorPalette: analysis.color_palette,
+      season: analysis.season,
+      celebrityMatch: analysis.celebrity_match,
+      gender: analysis.gender,
+      fullAnalysis: analysis,
+    }).returning();
 
-  const userScans = await db.select({
-    overallScore: scansTable.overallScore,
-  }).from(scansTable).where(eq(scansTable.userId, userId));
+    const userScans = await db.select({
+      overallScore: scansTable.overallScore,
+    }).from(scansTable).where(eq(scansTable.userId, userId));
 
-  const totalScans = userScans.length;
-  const highestScore = Math.max(...userScans.map(s => s.overallScore));
-  const avgScore = Math.round((userScans.reduce((sum, s) => sum + s.overallScore, 0) / totalScans) * 10) / 10;
+    const totalScans = userScans.length;
+    const highestScore = Math.max(...userScans.map(s => s.overallScore));
+    const avgScore = Math.round((userScans.reduce((sum, s) => sum + s.overallScore, 0) / totalScans) * 10) / 10;
 
-  await db.update(usersTable).set({ totalScans, highestScore, avgScore }).where(eq(usersTable.id, userId));
+    await db.update(usersTable).set({ totalScans, highestScore, avgScore }).where(eq(usersTable.id, userId));
 
-  res.status(201).json({
-    id: scan.id,
-    userId: scan.userId,
-    imagePath: scan.imagePath,
-    overallScore: scan.overallScore,
-    scores: {
-      fit: { score: scan.fitScore!, detail: analysis.scores.fit.detail },
-      color: { score: scan.colorScore!, detail: analysis.scores.color.detail },
-      style_coherence: { score: scan.coherenceScore!, detail: analysis.scores.style_coherence.detail },
-      trend_alignment: { score: scan.trendScore!, detail: analysis.scores.trend_alignment.detail },
-      signature_factor: { score: scan.signatureScore!, detail: analysis.scores.signature_factor.detail },
-    },
-    styleArchetype: scan.styleArchetype,
-    archetypeDescription: scan.archetypeDescription,
-    vibeTags: scan.vibeTags,
-    bestElement: scan.bestElement,
-    weakestElement: scan.weakestElement,
-    occasionMatch: scan.occasionMatch,
-    upgrades: scan.upgrades,
-    similarQueries: scan.similarQueries,
-    colorPalette: scan.colorPalette,
-    season: scan.season,
-    celebrityMatch: scan.celebrityMatch,
-    gender: scan.gender,
-    createdAt: scan.createdAt.toISOString(),
-  });
+    res.status(201).json({
+      id: scan.id,
+      userId: scan.userId,
+      imagePath: scan.imagePath,
+      overallScore: scan.overallScore,
+      scores: {
+        fit: { score: scan.fitScore!, detail: analysis.scores.fit.detail },
+        color: { score: scan.colorScore!, detail: analysis.scores.color.detail },
+        style_coherence: { score: scan.coherenceScore!, detail: analysis.scores.style_coherence.detail },
+        trend_alignment: { score: scan.trendScore!, detail: analysis.scores.trend_alignment.detail },
+        signature_factor: { score: scan.signatureScore!, detail: analysis.scores.signature_factor.detail },
+      },
+      styleArchetype: scan.styleArchetype,
+      archetypeDescription: scan.archetypeDescription,
+      vibeTags: scan.vibeTags,
+      bestElement: scan.bestElement,
+      weakestElement: scan.weakestElement,
+      occasionMatch: scan.occasionMatch,
+      upgrades: scan.upgrades,
+      similarQueries: scan.similarQueries,
+      colorPalette: scan.colorPalette,
+      season: scan.season,
+      celebrityMatch: scan.celebrityMatch,
+      gender: scan.gender,
+      createdAt: scan.createdAt.toISOString(),
+    });
+  } catch (err) {
+    logger.error({ err }, "Failed to save scan result");
+    res.status(500).json({ error: "Failed to save analysis results. Please try again." });
+  }
 });
 
 router.get("/uploads/:filename", authMiddleware, async (req: AuthRequest, res): Promise<void> => {

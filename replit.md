@@ -73,7 +73,8 @@ All routes are prefixed with `/api`:
 
 Uses OpenAI GPT-5.2 vision via Replit AI Integrations proxy:
 - `AI_INTEGRATIONS_OPENAI_BASE_URL` and `AI_INTEGRATIONS_OPENAI_API_KEY` are auto-provisioned
-- 15-second timeout with fallback system: if OpenAI fails/times out, returns one of 6 pre-built fallback results
+- 30-second timeout with fallback system: if OpenAI fails/times out, returns one of 6 pre-built fallback results
+- AI response validation: malformed responses auto-fallback to pre-built results
 - Image is base64-encoded and sent as a vision message
 - AI returns structured JSON: overallScore, scores breakdown, styleArchetype, gender, upgradeRecommendations, celebrityMatch
 

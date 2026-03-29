@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Image, Platform } from 'react-native';
+import { View, Text, StyleSheet, Image, Platform, TouchableOpacity } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -171,7 +171,44 @@ export default function AnalyzingScreen() {
         <Animated.View style={[styles.dot, dotAnimStyle]} />
         <Animated.Text style={[styles.statusText, textAnimStyle]}>{STATUS_TEXTS[statusIndex]}</Animated.Text>
         {isDemo && <Text style={styles.demoNote}>DEMO MODE</Text>}
-        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {error ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>{error}</Text>
+            <TouchableOpacity
+              style={styles.retryBtn}
+              onPress={() => {
+                setError('');
+                if (imageUri && token) {
+                  const retry = async () => {
+                    try {
+                      const result = await uploadScan(imageUri);
+                      if (Platform.OS !== 'web') {
+                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                      }
+                      router.replace({
+                        pathname: '/result',
+                        params: { scanId: String(result.id) },
+                      });
+                    } catch (err: unknown) {
+                      const message = err instanceof Error ? err.message : 'Failed to analyze';
+                      setError(message);
+                    }
+                  };
+                  retry();
+                }
+              }}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.retryText}>TRY AGAIN</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.backText}>GO BACK</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -231,10 +268,31 @@ const styles = StyleSheet.create({
     color: Colors.accentSoft,
     letterSpacing: 3,
   },
+  errorContainer: {
+    alignItems: 'center',
+    gap: 12,
+  },
   errorText: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 12,
     color: Colors.error,
     textAlign: 'center',
+  },
+  retryBtn: {
+    backgroundColor: Colors.white,
+    paddingVertical: 10,
+    paddingHorizontal: 32,
+  },
+  retryText: {
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 12,
+    color: Colors.black,
+    letterSpacing: 3,
+  },
+  backText: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 11,
+    color: Colors.textSecondary,
+    letterSpacing: 2,
   },
 });
