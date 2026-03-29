@@ -14,7 +14,7 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { getListScansQueryKey, getGetMeQueryKey } from '@workspace/api-client-react';
+import { getListScansQueryKey, getGetMeQueryKey, getGetStyleDnaQueryKey } from '@workspace/api-client-react';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 import { useDemo } from '@/context/DemoContext';
@@ -129,6 +129,7 @@ export default function AnalyzingScreen() {
 
         queryClient.invalidateQueries({ queryKey: getListScansQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetStyleDnaQueryKey() });
 
         if (Platform.OS !== 'web') {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -237,6 +238,7 @@ export default function AnalyzingScreen() {
                           const result = await uploadScan(imageUri);
                           queryClient.invalidateQueries({ queryKey: getListScansQueryKey() });
                           queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
+                          queryClient.invalidateQueries({ queryKey: getGetStyleDnaQueryKey() });
                           if (Platform.OS !== 'web') {
                             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                           }
