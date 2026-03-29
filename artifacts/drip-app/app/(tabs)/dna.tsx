@@ -29,7 +29,7 @@ const DEMO_DNA: StyleDnaResponse = {
   dominantArchetype: 'Avant-Garde Minimalist',
   dominantArchetypePercent: 67,
   avgScores: { fit: 8.2, color: 7.8, coherence: 8.5, trend: 7.4, signature: 9.0 },
-  colorPalette: ['#1A1A1A', '#F5F5DC', '#8B4513', '#2F4F4F', '#C9A84C'],
+  colorPalette: ['#1A1A1A', '#F5F5DC', '#8B4513', '#2F4F4F', '#FFFFFF'],
   scoreTrend: [
     { scanId: 1, score: 6.5, date: '2025-12-01' },
     { scanId: 2, score: 7.2, date: '2025-12-15' },
@@ -85,13 +85,13 @@ function ScoreTrendChart({ data }: { data: { scanId: number; score: number; date
         <Polyline
           points={polylinePoints}
           fill="none"
-          stroke={Colors.gold}
+          stroke={Colors.white}
           strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
         />
         {points.map((p, i) => (
-          <Circle key={i} cx={p.x} cy={p.y} r={3} fill={Colors.gold} />
+          <Circle key={i} cx={p.x} cy={p.y} r={3} fill={Colors.white} />
         ))}
       </Svg>
     </View>
@@ -151,13 +151,13 @@ function AnimatedRadar({ categories }: { categories: { key: string; value: numbe
         })}
         <AnimatedPolygon
           animatedProps={animatedProps}
-          fill="rgba(201,168,76,0.15)"
-          stroke={Colors.gold}
+          fill="rgba(255,255,255,0.08)"
+          stroke={Colors.white}
           strokeWidth={1.5}
         />
         {categories.map((c, i) => {
           const p = getPoint(i, c.value);
-          return <Circle key={i} cx={p.x} cy={p.y} r={3} fill={Colors.gold} />;
+          return <Circle key={i} cx={p.x} cy={p.y} r={3} fill={Colors.white} />;
         })}
       </Svg>
       <View style={styles.radarLabels}>
@@ -339,10 +339,10 @@ const styles = StyleSheet.create({
   demoBadge: {
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 9,
-    color: Colors.gold,
+    color: Colors.accentSoft,
     letterSpacing: 2,
     borderWidth: 1,
-    borderColor: Colors.gold,
+    borderColor: Colors.accentSoft,
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   lockedTitle: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 36,
     color: Colors.white,
     letterSpacing: 4,
@@ -372,7 +372,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: 3,
-    backgroundColor: Colors.gold,
+    backgroundColor: Colors.white,
   },
   lockedInfo: {
     fontFamily: 'Outfit_600SemiBold',
@@ -401,9 +401,9 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
   },
   archetypeName: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 28,
-    color: Colors.gold,
+    color: Colors.white,
     marginTop: 8,
   },
   archetypePercent: {
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   bestScore: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 48,
   },
   bestArchetype: {

@@ -67,14 +67,14 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
   },
   logo: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 64,
     color: Colors.white,
     letterSpacing: 8,
   },
   dot: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 64,
-    color: Colors.gold,
+    color: Colors.white,
   },
 });

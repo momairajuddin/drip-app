@@ -1,9 +1,10 @@
 export const Fonts = {
-  serif: {
-    regular: 'CormorantGaramond_400Regular',
-    medium: 'CormorantGaramond_500Medium',
-    semiBold: 'CormorantGaramond_600SemiBold',
-    bold: 'CormorantGaramond_700Bold',
+  display: {
+    regular: 'Syne_400Regular',
+    medium: 'Syne_500Medium',
+    semiBold: 'Syne_600SemiBold',
+    bold: 'Syne_700Bold',
+    extraBold: 'Syne_800ExtraBold',
   },
   sans: {
     light: 'Outfit_300Light',

@@ -130,7 +130,7 @@ Generated React Query hooks and fetch client.
 
 ### `artifacts/drip-app` (`@workspace/drip-app`)
 
-Expo React Native mobile app. "Editorial Noir" design aesthetic — pure black backgrounds, Cormorant Garamond (serif) + Outfit (sans) fonts, gold accents.
+Expo React Native mobile app. "Editorial Noir" design aesthetic — pure black backgrounds, Syne (display) + Outfit (sans) fonts, white accents.
 
 **Navigation:**
 - Splash screen (`app/index.tsx`) → Auth flow (`app/(auth)/login.tsx`) → Tabs

@@ -93,7 +93,7 @@ export default function ArchiveScreen() {
           <Text style={styles.statLabel}>AVG SCORE</Text>
         </View>
         <View style={styles.statItem}>
-          <Text style={[styles.statValue, { color: Colors.gold }]}>{bestDrip || '\u2014'}</Text>
+          <Text style={[styles.statValue, { color: Colors.white }]}>{bestDrip || '\u2014'}</Text>
           <Text style={styles.statLabel}>BEST DRIP</Text>
         </View>
       </View>
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   statValue: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 24,
     color: Colors.white,
   },
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   scoreBadgeText: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 16,
   },
 });

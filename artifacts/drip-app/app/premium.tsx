@@ -62,10 +62,10 @@ export default function PremiumScreen() {
           </View>
 
           <View style={[styles.planCol, styles.proPlan]}>
-            <Text style={[styles.planTitle, { color: Colors.gold }]}>PRO</Text>
+            <Text style={[styles.planTitle, { color: Colors.white }]}>PRO</Text>
             {PRO_FEATURES.map((f, i) => (
               <View key={i} style={styles.featureRow}>
-                <Feather name="check" size={14} color={Colors.gold} />
+                <Feather name="check" size={14} color={Colors.white} />
                 <Text style={[styles.featureText, { color: Colors.white }]}>{f}</Text>
               </View>
             ))}
@@ -107,13 +107,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 42,
     color: Colors.white,
     letterSpacing: 6,
   },
   dot: {
-    color: Colors.gold,
+    color: Colors.white,
   },
   subtitle: {
     fontFamily: 'Outfit_500Medium',
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   proPlan: {
-    borderColor: Colors.gold,
+    borderColor: Colors.white,
   },
   planTitle: {
     fontFamily: 'Outfit_700Bold',
@@ -164,9 +164,9 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   price: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 48,
-    color: Colors.gold,
+    color: Colors.white,
   },
   priceUnit: {
     fontFamily: 'Outfit_500Medium',
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   ctaBtn: {
-    backgroundColor: Colors.gold,
+    backgroundColor: Colors.white,
     paddingVertical: 16,
     paddingHorizontal: 48,
     width: '100%',

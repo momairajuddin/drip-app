@@ -1,8 +1,8 @@
 export const Colors = {
   black: '#000000',
   white: '#FFFFFF',
-  gold: '#C9A84C',
-  goldLight: '#D4B95E',
+  accent: '#FFFFFF',
+  accentSoft: '#E0E0E0',
   silver: '#A8A8A8',
   bronze: '#CD7F32',
   steel: '#4A4A4A',
@@ -20,7 +20,7 @@ export const Colors = {
 };
 
 export function getTierColor(score: number): string {
-  if (score >= 9) return Colors.gold;
+  if (score >= 9) return Colors.white;
   if (score >= 7) return Colors.silver;
   if (score >= 5) return Colors.bronze;
   return Colors.steel;

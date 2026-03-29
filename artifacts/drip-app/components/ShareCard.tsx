@@ -134,13 +134,13 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   logo: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 72,
     color: Colors.white,
     letterSpacing: 12,
   },
   dot: {
-    color: Colors.gold,
+    color: Colors.white,
   },
   photoContainer: {
     width: 400,
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
     marginBottom: 36,
   },
   scoreNum: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 120,
     lineHeight: 130,
   },
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   breakdownVal: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 28,
   },
   tagsRow: {
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   celeb: {
     fontFamily: 'Outfit_400Regular',
     fontSize: 18,
-    color: Colors.gold,
+    color: Colors.accentSoft,
     marginBottom: 36,
   },
   footer: {

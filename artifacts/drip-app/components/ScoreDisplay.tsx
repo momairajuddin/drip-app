@@ -86,12 +86,12 @@ const styles = StyleSheet.create({
   },
   scoreLarge: {
     fontSize: 64,
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     lineHeight: 72,
   },
   scoreSmall: {
     fontSize: 32,
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     lineHeight: 38,
   },
   tierLabel: {

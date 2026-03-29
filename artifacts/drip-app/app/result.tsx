@@ -78,7 +78,7 @@ const ringStyles = StyleSheet.create({
     flex: 1,
   },
   score: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 18,
     position: 'absolute',
     top: 18,
@@ -224,7 +224,7 @@ export default function ResultScreen() {
 
         <View style={styles.section}>
           <View style={styles.strengthsRow}>
-            <View style={[styles.strengthCard, { borderColor: Colors.gold }]}>
+            <View style={[styles.strengthCard, { borderColor: Colors.white }]}>
               <Text style={styles.strengthLabel}>STRONGEST</Text>
               <Text style={styles.strengthText}>{scanData.bestElement}</Text>
             </View>
@@ -263,7 +263,7 @@ export default function ResultScreen() {
                   style={styles.shopBtn}
                   onPress={() => Linking.openURL(`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(upgrade.search_query)}`)}
                 >
-                  <Feather name="shopping-bag" size={12} color={Colors.gold} />
+                  <Feather name="shopping-bag" size={12} color={Colors.white} />
                   <Text style={styles.shopBtnText}>SHOP</Text>
                 </TouchableOpacity>
               </View>
@@ -296,7 +296,7 @@ export default function ResultScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>CELEBRITY STYLE TWIN</Text>
           <View style={styles.celebCard}>
-            <Feather name="star" size={24} color={Colors.gold} />
+            <Feather name="star" size={24} color={Colors.white} />
             <Text style={styles.celebName}>{scanData.celebrityMatch.name}</Text>
             <Text style={styles.celebSimilarity}>{scanData.celebrityMatch.match_percent}% MATCH</Text>
             <Text style={styles.celebReason}>{scanData.celebrityMatch.why}</Text>
@@ -472,7 +472,7 @@ const styles = StyleSheet.create({
   upgradeBoost: {
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 11,
-    color: Colors.gold,
+    color: Colors.white,
   },
   shopBtn: {
     flexDirection: 'row',
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   shopBtnText: {
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 10,
-    color: Colors.gold,
+    color: Colors.white,
     letterSpacing: 2,
   },
   similarGrid: {
@@ -513,15 +513,15 @@ const styles = StyleSheet.create({
   },
   celebCard: {
     borderWidth: 1,
-    borderColor: Colors.gold,
+    borderColor: Colors.white,
     padding: 20,
     alignItems: 'center',
     gap: 8,
   },
   celebName: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 24,
-    color: Colors.gold,
+    color: Colors.white,
   },
   celebSimilarity: {
     fontFamily: 'Outfit_600SemiBold',

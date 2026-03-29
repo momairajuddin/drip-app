@@ -201,8 +201,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 2,
-    backgroundColor: Colors.gold,
-    shadowColor: Colors.gold,
+    backgroundColor: Colors.white,
+    shadowColor: Colors.white,
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0.8,
     shadowRadius: 8,
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: Colors.gold,
+    backgroundColor: Colors.white,
   },
   statusText: {
     fontFamily: 'Outfit_500Medium',
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   demoNote: {
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 9,
-    color: Colors.gold,
+    color: Colors.accentSoft,
     letterSpacing: 3,
   },
   errorText: {

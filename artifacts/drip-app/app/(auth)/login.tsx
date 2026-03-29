@@ -149,13 +149,13 @@ const styles = StyleSheet.create({
     marginBottom: 48,
   },
   logo: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 48,
     color: Colors.white,
     letterSpacing: 6,
   },
   dot: {
-    color: Colors.gold,
+    color: Colors.white,
   },
   subtitle: {
     fontFamily: 'Outfit_500Medium',

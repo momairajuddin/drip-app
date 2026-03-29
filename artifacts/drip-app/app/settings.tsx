@@ -123,7 +123,7 @@ export default function SettingsScreen() {
             style={styles.menuItem}
             onPress={() => router.push('/premium')}
           >
-            <Feather name="zap" size={18} color={Colors.gold} />
+            <Feather name="zap" size={18} color={Colors.white} />
             <Text style={styles.menuText}>DRIP PRO</Text>
             <Feather name="chevron-right" size={18} color={Colors.textMuted} />
           </TouchableOpacity>
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   username: {
-    fontFamily: 'CormorantGaramond_700Bold',
+    fontFamily: 'Syne_700Bold',
     fontSize: 24,
     color: Colors.white,
   },
@@ -217,11 +217,11 @@ const styles = StyleSheet.create({
   demoBadge: {
     fontFamily: 'Outfit_600SemiBold',
     fontSize: 9,
-    color: Colors.gold,
+    color: Colors.accentSoft,
     letterSpacing: 2,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: Colors.gold,
+    borderColor: Colors.accentSoft,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -247,8 +247,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   tagChipActive: {
-    borderColor: Colors.gold,
-    backgroundColor: 'rgba(201,168,76,0.1)',
+    borderColor: Colors.white,
+    backgroundColor: 'rgba(255,255,255,0.08)',
   },
   tagChipText: {
     fontFamily: 'Outfit_500Medium',
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
   },
   tagChipTextActive: {
-    color: Colors.gold,
+    color: Colors.white,
   },
   menuSection: {
     marginBottom: 24,
