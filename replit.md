@@ -24,7 +24,8 @@ pnpm workspace monorepo for **DRIP.**, an AI-powered outfit rating mobile app. U
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server (DRIP. backend)
+│   ├── api-server/         # Express API server (DRIP. backend)
+│   └── drip-app/           # Expo React Native mobile app (DRIP. frontend)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -126,6 +127,20 @@ Generated Zod schemas from OpenAPI spec.
 ### `lib/api-client-react` (`@workspace/api-client-react`)
 
 Generated React Query hooks and fetch client.
+
+### `artifacts/drip-app` (`@workspace/drip-app`)
+
+Expo React Native mobile app. "Editorial Noir" design aesthetic — pure black backgrounds, Cormorant Garamond (serif) + Outfit (sans) fonts, gold accents.
+
+**Navigation:**
+- Splash screen (`app/index.tsx`) → Auth flow (`app/(auth)/login.tsx`) → Tabs
+- 3 tabs: Camera/Home, Archive, Style DNA
+- Modal screens: Analyzing, Result, Settings, Premium
+
+**Key packages:** expo-camera, expo-image-picker, expo-secure-store, react-native-svg, expo-linear-gradient
+**API client:** Uses generated hooks from `@workspace/api-client-react` (`setBaseUrl` + `setAuthTokenGetter`)
+**Auth:** JWT stored via expo-secure-store, token getter wired to API client
+**Demo mode:** 5x logo tap unlocks demo features
 
 ### `scripts` (`@workspace/scripts`)
 

@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/drip-app/"
+title = "DRIP."
+version = "1.0.0"
+id = "artifacts/drip-app"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/drip-app/" ]
+localPort = 19816
+
+[services.development]
+run = "pnpm --filter @workspace/drip-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/drip-app", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/drip-app", "run", "serve" ]
+
+[services.env]
+PORT = "19816"
+BASE_PATH = "/drip-app/"
