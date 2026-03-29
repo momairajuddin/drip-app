@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Feather } from '@expo/vector-icons';
 import { useGetMe } from '@workspace/api-client-react';
+import type { UserProfile } from '@workspace/api-client-react';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 
@@ -23,13 +24,7 @@ export default function SettingsScreen() {
   const { data: user } = useGetMe();
 
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
-
-  const userData = user as {
-    username?: string;
-    email?: string;
-    isPremium?: boolean;
-    totalScans?: number;
-  } | undefined;
+  const userData = user as UserProfile | undefined;
 
   const handleSignOut = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [

@@ -4,19 +4,14 @@ import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
 import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
+import type { ScanResultScores, CelebrityMatch } from '@workspace/api-client-react';
 
 interface ShareCardProps {
   score: number;
   archetype?: string;
   vibeTags?: string[];
-  scores?: {
-    fit?: { score: number };
-    color?: { score: number };
-    style_coherence?: { score: number };
-    trend_alignment?: { score: number };
-    signature_factor?: { score: number };
-  };
-  celebrityMatch?: { name: string };
+  scores?: ScanResultScores;
+  celebrityMatch?: CelebrityMatch;
 }
 
 export function ShareCard({ score, archetype, vibeTags, scores, celebrityMatch }: ShareCardProps) {
@@ -39,11 +34,11 @@ export function ShareCard({ score, archetype, vibeTags, scores, celebrityMatch }
       {scores && (
         <View style={styles.breakdown}>
           {[
-            { label: 'FIT', val: scores.fit?.score ?? 0 },
-            { label: 'COLOR', val: scores.color?.score ?? 0 },
-            { label: 'COHERENCE', val: scores.style_coherence?.score ?? 0 },
-            { label: 'TREND', val: scores.trend_alignment?.score ?? 0 },
-            { label: 'SIGNATURE', val: scores.signature_factor?.score ?? 0 },
+            { label: 'FIT', val: scores.fit.score },
+            { label: 'COLOR', val: scores.color.score },
+            { label: 'COHERENCE', val: scores.style_coherence.score },
+            { label: 'TREND', val: scores.trend_alignment.score },
+            { label: 'SIGNATURE', val: scores.signature_factor.score },
           ].map((item) => (
             <View key={item.label} style={styles.breakdownItem}>
               <Text style={styles.breakdownLabel}>{item.label}</Text>
@@ -58,7 +53,7 @@ export function ShareCard({ score, archetype, vibeTags, scores, celebrityMatch }
       {vibeTags && vibeTags.length > 0 && (
         <View style={styles.tagsRow}>
           {vibeTags.slice(0, 4).map((tag, i) => (
-            <Text key={i} style={styles.tag}>#{String(tag).toUpperCase()}</Text>
+            <Text key={i} style={styles.tag}>#{tag.toUpperCase()}</Text>
           ))}
         </View>
       )}

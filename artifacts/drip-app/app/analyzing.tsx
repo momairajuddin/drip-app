@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Image, Platform } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -7,7 +7,6 @@ import Animated, {
   withTiming,
   withSequence,
   Easing,
-  FadeIn,
 } from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -24,6 +23,29 @@ const STATUS_TEXTS = [
   'CHECKING TREND ALIGNMENT',
   'CALCULATING DRIP SCORE',
 ];
+
+const DEMO_RESULT = {
+  id: 0,
+  overallScore: 8.7,
+  styleArchetype: 'Avant-Garde Minimalist',
+  archetypeDescription: 'A bold fusion of clean lines and unexpected details.',
+  vibeTags: ['minimal', 'editorial', 'structured', 'monochrome'],
+  scores: {
+    fit: { score: 9, detail: 'Tailored silhouette with perfect proportions.' },
+    color: { score: 8, detail: 'Strong neutral palette with a deliberate accent.' },
+    style_coherence: { score: 9, detail: 'Each piece supports the overall narrative.' },
+    trend_alignment: { score: 8, detail: 'Ahead of the curve while remaining wearable.' },
+    signature_factor: { score: 9, detail: 'Distinctly personal, unmistakably intentional.' },
+  },
+  bestElement: 'Impeccable tailoring on the outerwear creates a commanding silhouette.',
+  weakestElement: 'Footwear could push the boundary further for maximum impact.',
+  occasionMatch: { casual: 7, date: 9, work: 6, formal: 8, street: 9 },
+  upgrades: [
+    { swap: 'Standard sneakers', with: 'Chunky sole leather boots', score_increase: 0.5, search_query: 'designer chunky leather boots', price_range: '$200-400' },
+    { swap: 'Plain belt', with: 'Statement hardware belt', score_increase: 0.3, search_query: 'designer statement belt', price_range: '$150-300' },
+  ],
+  celebrityMatch: { name: 'Timothée Chalamet', match_percent: 82, why: 'Shared affinity for understated drama and avant-garde tailoring.' },
+};
 
 export default function AnalyzingScreen() {
   const { imageUri } = useLocalSearchParams<{ imageUri: string }>();
@@ -68,7 +90,22 @@ export default function AnalyzingScreen() {
   }, []);
 
   useEffect(() => {
-    if (!imageUri || !token) return;
+    if (!imageUri) return;
+
+    if (isDemo) {
+      const timer = setTimeout(() => {
+        if (Platform.OS !== 'web') {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+        router.replace({
+          pathname: '/result',
+          params: { scanId: '0', demoResult: JSON.stringify(DEMO_RESULT) },
+        });
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+
+    if (!token) return;
 
     const uploadAndAnalyze = async () => {
       try {
@@ -117,7 +154,7 @@ export default function AnalyzingScreen() {
     };
 
     uploadAndAnalyze();
-  }, [imageUri, token]);
+  }, [imageUri, token, isDemo]);
 
   const scanLineStyle = useAnimatedStyle(() => ({
     top: `${scanLineY.value * 100}%`,
@@ -149,9 +186,8 @@ export default function AnalyzingScreen() {
       <View style={styles.statusContainer}>
         <Animated.View style={[styles.dot, dotAnimStyle]} />
         <Text style={styles.statusText}>{STATUS_TEXTS[statusIndex]}</Text>
-        {error ? (
-          <Text style={styles.errorText}>{error}</Text>
-        ) : null}
+        {isDemo && <Text style={styles.demoNote}>DEMO MODE</Text>}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
       </View>
     </View>
   );
@@ -204,6 +240,12 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.textSecondary,
     letterSpacing: 4,
+  },
+  demoNote: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 9,
+    color: Colors.gold,
+    letterSpacing: 3,
   },
   errorText: {
     fontFamily: 'Outfit_400Regular',

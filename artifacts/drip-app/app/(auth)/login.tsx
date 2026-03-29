@@ -7,14 +7,13 @@ import {
   StyleSheet,
   ActivityIndicator,
   Platform,
-  Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRegister, useLogin } from '@workspace/api-client-react';
+import type { AuthResponse } from '@workspace/api-client-react';
 import { Colors } from '@/constants/colors';
-import { Fonts } from '@/constants/typography';
 import { useAuth } from '@/context/AuthContext';
 
 export default function LoginScreen() {
@@ -43,17 +42,17 @@ export default function LoginScreen() {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       }
 
+      let response: AuthResponse;
       if (isSignUp) {
-        const data = await registerMutation.mutateAsync({
+        response = await registerMutation.mutateAsync({
           data: { email, username, password },
-        });
-        await saveToken((data as { token: string }).token);
+        }) as AuthResponse;
       } else {
-        const data = await loginMutation.mutateAsync({
+        response = await loginMutation.mutateAsync({
           data: { email, password },
-        });
-        await saveToken((data as { token: string }).token);
+        }) as AuthResponse;
       }
+      await saveToken(response.token);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Something went wrong';
       setError(message);

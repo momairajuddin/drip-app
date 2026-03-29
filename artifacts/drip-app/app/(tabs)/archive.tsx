@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useListScans, useGetMe } from '@workspace/api-client-react';
+import type { ScanSummary, UserProfile } from '@workspace/api-client-react';
 import { Colors, getTierColor } from '@/constants/colors';
 
 type SortMode = 'recent' | 'score';
@@ -26,7 +27,8 @@ export default function ArchiveScreen() {
 
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
 
-  const scanList = Array.isArray(scans) ? scans : [];
+  const scanList = (Array.isArray(scans) ? scans : []) as ScanSummary[];
+  const userData = user as UserProfile | undefined;
 
   const toggleSort = () => {
     if (Platform.OS !== 'web') {
@@ -35,11 +37,11 @@ export default function ArchiveScreen() {
     setSort((s) => (s === 'recent' ? 'score' : 'recent'));
   };
 
-  const totalFits = (user as { totalScans?: number })?.totalScans ?? scanList.length;
-  const avgScore = (user as { avgScore?: number })?.avgScore ?? 0;
-  const bestDrip = (user as { highestScore?: number })?.highestScore ?? 0;
+  const totalFits = userData?.totalScans ?? scanList.length;
+  const avgScore = userData?.avgScore ?? 0;
+  const bestDrip = userData?.highestScore ?? 0;
 
-  const renderItem = ({ item }: { item: { id: number; overallScore: number; styleArchetype?: string; createdAt: string } }) => {
+  const renderItem = ({ item }: { item: ScanSummary }) => {
     const tierColor = getTierColor(item.overallScore);
     const date = new Date(item.createdAt);
     const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
@@ -54,7 +56,7 @@ export default function ArchiveScreen() {
           <Text style={[styles.scanScore, { color: tierColor }]}>{item.overallScore}</Text>
         </View>
         <View style={styles.scanInfo}>
-          <Text style={styles.scanArchetype}>{item.styleArchetype ?? 'UNRATED'}</Text>
+          <Text style={styles.scanArchetype}>{item.styleArchetype}</Text>
           <Text style={styles.scanDate}>{dateStr}</Text>
         </View>
         <View style={[styles.scoreBadge, { borderColor: tierColor }]}>

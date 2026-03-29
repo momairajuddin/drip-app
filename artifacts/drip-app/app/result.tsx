@@ -16,7 +16,13 @@ import { StatusBar } from 'expo-status-bar';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle as SvgCircle } from 'react-native-svg';
-import { useGetScan, useGetSimilarOutfits } from '@workspace/api-client-react';
+import {
+  useGetScan,
+  useGetSimilarOutfits,
+  getGetScanQueryKey,
+  getGetSimilarOutfitsQueryKey,
+} from '@workspace/api-client-react';
+import type { ScanResult, CuratedOutfit } from '@workspace/api-client-react';
 import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
 import { ScoreDisplay } from '@/components/ScoreDisplay';
 import { CategoryBar } from '@/components/CategoryBar';
@@ -54,7 +60,7 @@ function OccasionRing({ score, label }: { score: number; label: string }) {
         />
       </Svg>
       <Text style={[ringStyles.score, { color: tierColor }]}>{score}</Text>
-      <Text style={ringStyles.label}>{String(label).toUpperCase()}</Text>
+      <Text style={ringStyles.label}>{label.toUpperCase()}</Text>
     </View>
   );
 }
@@ -80,19 +86,27 @@ const ringStyles = StyleSheet.create({
 });
 
 export default function ResultScreen() {
-  const { scanId } = useLocalSearchParams<{ scanId: string }>();
+  const { scanId, demoResult } = useLocalSearchParams<{ scanId: string; demoResult?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const id = parseInt(scanId ?? '0', 10);
-  const [shareCardUri, setShareCardUri] = useState<string | null>(null);
   const [isCapturing, setIsCapturing] = useState(false);
 
-  const { data: scan, isLoading } = useGetScan(id, { query: { enabled: id > 0 } });
-  const { data: similar } = useGetSimilarOutfits(id, { query: { enabled: id > 0 } });
+  const parsedDemo = demoResult ? JSON.parse(demoResult) as ScanResult : null;
+  const isRealScan = id > 0 && !parsedDemo;
+
+  const { data: scan, isLoading } = useGetScan(id, {
+    query: { queryKey: getGetScanQueryKey(id), enabled: isRealScan },
+  });
+  const { data: similar } = useGetSimilarOutfits(id, {
+    query: { queryKey: getGetSimilarOutfitsQueryKey(id), enabled: isRealScan },
+  });
 
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
 
-  if (isLoading || !scan) {
+  const resolvedScan = parsedDemo ?? scan;
+
+  if (!parsedDemo && (isLoading || !resolvedScan)) {
     return (
       <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
         <StatusBar style="light" />
@@ -101,35 +115,25 @@ export default function ResultScreen() {
     );
   }
 
-  const scanData = scan as {
-    overallScore: number;
-    imageUrl?: string;
-    styleArchetype?: string;
-    archetypeDescription?: string;
-    vibeTags?: string[];
-    scores?: {
-      fit?: { score: number; detail?: string };
-      color?: { score: number; detail?: string };
-      style_coherence?: { score: number; detail?: string };
-      trend_alignment?: { score: number; detail?: string };
-      signature_factor?: { score: number; detail?: string };
-    };
-    bestElement?: string;
-    weakestElement?: string;
-    occasionMatch?: { occasion: string; score: number }[];
-    upgrades?: { item: string; swap?: string; withItem?: string; scoreBoost?: string; priceRange?: string; searchQuery?: string }[];
-    celebrityMatch?: { name: string; similarity?: string; reason?: string };
-  };
+  if (!resolvedScan) return null;
 
+  const scanData = resolvedScan as ScanResult;
   const tierColor = getTierColor(scanData.overallScore);
-  const scores = scanData.scores ?? {};
-  const similarList = Array.isArray(similar) ? similar : [];
+  const scores = scanData.scores;
+  const similarList = (Array.isArray(similar) ? similar : []) as CuratedOutfit[];
+
+  const occasionEntries: { label: string; score: number }[] = scanData.occasionMatch
+    ? [
+        { label: 'Casual', score: scanData.occasionMatch.casual },
+        { label: 'Date', score: scanData.occasionMatch.date },
+        { label: 'Work', score: scanData.occasionMatch.work },
+        { label: 'Formal', score: scanData.occasionMatch.formal },
+        { label: 'Street', score: scanData.occasionMatch.street },
+      ].filter((e) => e.score > 0).slice(0, 3)
+    : [];
 
   const handleShare = async () => {
     if (Platform.OS === 'web') {
-      if (Platform.OS !== 'web') {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
       return;
     }
     setIsCapturing(true);
@@ -137,12 +141,11 @@ export default function ResultScreen() {
 
   const onShareCardCaptured = useCallback(async (uri: string) => {
     setIsCapturing(false);
-    setShareCardUri(uri);
     await shareImage(uri);
   }, []);
 
-  const imageUrl = scanData.imageUrl
-    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}${scanData.imageUrl}`
+  const imageUrl = scanData.imagePath
+    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/uploads/${scanData.imagePath.split('/').pop()}`
     : null;
 
   return (
@@ -180,17 +183,15 @@ export default function ResultScreen() {
 
         <View style={[styles.scoreCard, { borderColor: tierColor }]}>
           <ScoreDisplay score={scanData.overallScore} size="large" animated={true} />
-          {scanData.styleArchetype && (
-            <Text style={styles.archetype}>{scanData.styleArchetype}</Text>
-          )}
-          {scanData.archetypeDescription && (
+          <Text style={styles.archetype}>{scanData.styleArchetype}</Text>
+          {scanData.archetypeDescription ? (
             <Text style={styles.archetypeDesc}>{scanData.archetypeDescription}</Text>
-          )}
-          {scanData.vibeTags && scanData.vibeTags.length > 0 && (
+          ) : null}
+          {scanData.vibeTags.length > 0 && (
             <View style={styles.tagsRow}>
               {scanData.vibeTags.slice(0, 4).map((tag, i) => (
                 <View key={i} style={styles.tag}>
-                  <Text style={styles.tagText}>{String(tag).toUpperCase()}</Text>
+                  <Text style={styles.tagText}>{tag.toUpperCase()}</Text>
                 </View>
               ))}
             </View>
@@ -199,71 +200,57 @@ export default function ResultScreen() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>BREAKDOWN</Text>
-          <CategoryBar label="Fit" score={scores.fit?.score ?? 0} detail={scores.fit?.detail} delay={0} />
-          <CategoryBar label="Color" score={scores.color?.score ?? 0} detail={scores.color?.detail} delay={100} />
-          <CategoryBar label="Coherence" score={scores.style_coherence?.score ?? 0} detail={scores.style_coherence?.detail} delay={200} />
-          <CategoryBar label="Trend" score={scores.trend_alignment?.score ?? 0} detail={scores.trend_alignment?.detail} delay={300} />
-          <CategoryBar label="Signature" score={scores.signature_factor?.score ?? 0} detail={scores.signature_factor?.detail} delay={400} />
+          <CategoryBar label="Fit" score={scores.fit.score} detail={scores.fit.detail} delay={0} />
+          <CategoryBar label="Color" score={scores.color.score} detail={scores.color.detail} delay={100} />
+          <CategoryBar label="Coherence" score={scores.style_coherence.score} detail={scores.style_coherence.detail} delay={200} />
+          <CategoryBar label="Trend" score={scores.trend_alignment.score} detail={scores.trend_alignment.detail} delay={300} />
+          <CategoryBar label="Signature" score={scores.signature_factor.score} detail={scores.signature_factor.detail} delay={400} />
         </View>
 
-        {(scanData.bestElement || scanData.weakestElement) && (
-          <View style={styles.section}>
-            <View style={styles.strengthsRow}>
-              {scanData.bestElement && (
-                <View style={[styles.strengthCard, { borderColor: Colors.gold }]}>
-                  <Text style={styles.strengthLabel}>STRONGEST</Text>
-                  <Text style={styles.strengthText}>{scanData.bestElement}</Text>
-                </View>
-              )}
-              {scanData.weakestElement && (
-                <View style={[styles.strengthCard, { borderColor: Colors.steel }]}>
-                  <Text style={styles.strengthLabel}>WEAKEST</Text>
-                  <Text style={styles.strengthText}>{scanData.weakestElement}</Text>
-                </View>
-              )}
+        <View style={styles.section}>
+          <View style={styles.strengthsRow}>
+            <View style={[styles.strengthCard, { borderColor: Colors.gold }]}>
+              <Text style={styles.strengthLabel}>STRONGEST</Text>
+              <Text style={styles.strengthText}>{scanData.bestElement}</Text>
+            </View>
+            <View style={[styles.strengthCard, { borderColor: Colors.steel }]}>
+              <Text style={styles.strengthLabel}>WEAKEST</Text>
+              <Text style={styles.strengthText}>{scanData.weakestElement}</Text>
             </View>
           </View>
-        )}
+        </View>
 
-        {scanData.occasionMatch && scanData.occasionMatch.length > 0 && (
+        {occasionEntries.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>OCCASION MATCH</Text>
             <View style={styles.occasionRow}>
-              {scanData.occasionMatch.slice(0, 3).map((occ, i) => (
-                <OccasionRing key={i} score={occ.score} label={occ.occasion} />
+              {occasionEntries.map((occ, i) => (
+                <OccasionRing key={i} score={occ.score} label={occ.label} />
               ))}
             </View>
           </View>
         )}
 
-        {scanData.upgrades && scanData.upgrades.length > 0 && (
+        {scanData.upgrades.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>UPGRADES</Text>
             {scanData.upgrades.slice(0, 3).map((upgrade, i) => (
               <View key={i} style={styles.upgradeCard}>
-                <Text style={styles.upgradeItem}>{upgrade.item}</Text>
-                {upgrade.swap && (
-                  <Text style={styles.upgradeSwap}>
-                    Swap: {upgrade.swap} {upgrade.withItem ? `→ ${upgrade.withItem}` : ''}
-                  </Text>
-                )}
+                <Text style={styles.upgradeItem}>{upgrade.swap}</Text>
+                <Text style={styles.upgradeSwap}>
+                  Replace with: {upgrade.with}
+                </Text>
                 <View style={styles.upgradeFooter}>
-                  {upgrade.priceRange && (
-                    <Text style={styles.upgradePrice}>{upgrade.priceRange}</Text>
-                  )}
-                  {upgrade.scoreBoost && (
-                    <Text style={styles.upgradeBoost}>+{upgrade.scoreBoost}</Text>
-                  )}
+                  <Text style={styles.upgradePrice}>{upgrade.price_range}</Text>
+                  <Text style={styles.upgradeBoost}>+{upgrade.score_increase}</Text>
                 </View>
-                {upgrade.searchQuery && (
-                  <TouchableOpacity
-                    style={styles.shopBtn}
-                    onPress={() => Linking.openURL(`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(upgrade.searchQuery ?? '')}`)}
-                  >
-                    <Feather name="shopping-bag" size={12} color={Colors.gold} />
-                    <Text style={styles.shopBtnText}>SHOP</Text>
-                  </TouchableOpacity>
-                )}
+                <TouchableOpacity
+                  style={styles.shopBtn}
+                  onPress={() => Linking.openURL(`https://www.google.com/search?tbm=shop&q=${encodeURIComponent(upgrade.search_query)}`)}
+                >
+                  <Feather name="shopping-bag" size={12} color={Colors.gold} />
+                  <Text style={styles.shopBtnText}>SHOP</Text>
+                </TouchableOpacity>
               </View>
             ))}
           </View>
@@ -273,40 +260,29 @@ export default function ResultScreen() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>SIMILAR DRIP</Text>
             <View style={styles.similarGrid}>
-              {similarList.slice(0, 6).map((outfit: { id: number; description?: string; styleArchetype?: string; tags?: string[] }, i: number) => (
+              {similarList.slice(0, 6).map((outfit, i) => (
                 <View key={outfit.id ?? i} style={styles.similarItem}>
                   <View style={styles.similarThumb}>
                     <Feather name="image" size={20} color={Colors.textMuted} />
                   </View>
                   <Text style={styles.similarLabel} numberOfLines={1}>
-                    {outfit.styleArchetype ?? 'Style'}
+                    {outfit.styleArchetype}
                   </Text>
-                  {outfit.description && (
-                    <Text style={styles.similarDesc} numberOfLines={2}>
-                      {outfit.description}
-                    </Text>
-                  )}
                 </View>
               ))}
             </View>
           </View>
         )}
 
-        {scanData.celebrityMatch && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>CELEBRITY STYLE TWIN</Text>
-            <View style={styles.celebCard}>
-              <Feather name="star" size={24} color={Colors.gold} />
-              <Text style={styles.celebName}>{scanData.celebrityMatch.name}</Text>
-              {scanData.celebrityMatch.similarity && (
-                <Text style={styles.celebSimilarity}>{scanData.celebrityMatch.similarity} MATCH</Text>
-              )}
-              {scanData.celebrityMatch.reason && (
-                <Text style={styles.celebReason}>{scanData.celebrityMatch.reason}</Text>
-              )}
-            </View>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>CELEBRITY STYLE TWIN</Text>
+          <View style={styles.celebCard}>
+            <Feather name="star" size={24} color={Colors.gold} />
+            <Text style={styles.celebName}>{scanData.celebrityMatch.name}</Text>
+            <Text style={styles.celebSimilarity}>{scanData.celebrityMatch.match_percent}% MATCH</Text>
+            <Text style={styles.celebReason}>{scanData.celebrityMatch.why}</Text>
           </View>
-        )}
+        </View>
 
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -505,13 +481,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: Colors.textSecondary,
     marginTop: 4,
-  },
-  similarDesc: {
-    fontFamily: 'Outfit_400Regular',
-    fontSize: 9,
-    color: Colors.textMuted,
-    marginTop: 2,
-    lineHeight: 12,
   },
   celebCard: {
     borderWidth: 1,
