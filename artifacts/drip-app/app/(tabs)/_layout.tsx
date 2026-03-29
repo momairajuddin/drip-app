@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import React from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { Colors } from '@/constants/colors';
 
 export default function TabLayout() {
@@ -24,11 +24,20 @@ export default function TabLayout() {
           elevation: 0,
         },
       }}
+      screenListeners={{
+        tabPress: () => {
+          if (Platform.OS !== 'web') {
+            import('expo-haptics').then((Haptics) => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            });
+          }
+        },
+      }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <Feather name="camera" size={22} color={color} />
           ),
         }}
@@ -36,7 +45,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="archive"
         options={{
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <Feather name="grid" size={22} color={color} />
           ),
         }}
@@ -44,7 +53,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="dna"
         options={{
-          tabBarIcon: ({ color, size }) => (
+          tabBarIcon: ({ color }) => (
             <Feather name="activity" size={22} color={color} />
           ),
         }}

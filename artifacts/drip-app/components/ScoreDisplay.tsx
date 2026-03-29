@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect, useState, useRef } from 'react';
+import { View, Text, StyleSheet, Platform } from 'react-native';
 import Animated, {
   useSharedValue,
   withTiming,
@@ -7,6 +7,7 @@ import Animated, {
   runOnJS,
   useAnimatedReaction,
 } from 'react-native-reanimated';
+import * as Haptics from 'expo-haptics';
 import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
 
 interface ScoreDisplayProps {
@@ -20,6 +21,7 @@ export function ScoreDisplay({ score, size = 'large', animated = true }: ScoreDi
   const tierLabel = getTierLabel(score);
   const isLarge = size === 'large';
   const [displayScore, setDisplayScore] = useState(animated ? 0 : score);
+  const hapticFired = useRef(false);
 
   const animatedScore = useSharedValue(animated ? 0 : score);
 
@@ -27,14 +29,25 @@ export function ScoreDisplay({ score, size = 'large', animated = true }: ScoreDi
     setDisplayScore(Number(val.toFixed(1)));
   };
 
+  const fireHaptic = () => {
+    if (!hapticFired.current && Platform.OS !== 'web') {
+      hapticFired.current = true;
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  };
+
   useAnimatedReaction(
     () => animatedScore.value,
     (current) => {
       runOnJS(updateDisplay)(current);
+      if (current >= score * 0.95) {
+        runOnJS(fireHaptic)();
+      }
     }
   );
 
   useEffect(() => {
+    hapticFired.current = false;
     if (animated) {
       animatedScore.value = withTiming(score, {
         duration: 1500,

@@ -17,13 +17,14 @@ import type { UserProfile } from '@workspace/api-client-react';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 import { useDemo } from '@/context/DemoContext';
+import { deleteAccount } from '@/lib/api';
 
 const STYLE_TAGS = ['Minimal', 'Streetwear', 'Classic', 'Avant-Garde', 'Casual', 'Formal', 'Vintage', 'Sporty'];
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { logout, token } = useAuth();
+  const { logout } = useAuth();
   const { isDemo } = useDemo();
   const { data: user } = useGetMe();
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -62,11 +63,7 @@ export default function SettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              const baseUrl = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
-              await fetch(`${baseUrl}/api/auth/me`, {
-                method: 'DELETE',
-                headers: { Authorization: `Bearer ${token}` },
-              });
+              await deleteAccount();
             } catch {}
             await logout();
             router.replace('/');

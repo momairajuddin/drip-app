@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Platform,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +16,7 @@ import * as Haptics from 'expo-haptics';
 import { useListScans, useGetMe } from '@workspace/api-client-react';
 import type { ScanSummary, UserProfile } from '@workspace/api-client-react';
 import { Colors, getTierColor } from '@/constants/colors';
+import { getImageUrl } from '@/lib/api';
 
 type SortMode = 'recent' | 'score';
 
@@ -45,6 +47,7 @@ export default function ArchiveScreen() {
     const tierColor = getTierColor(item.overallScore);
     const date = new Date(item.createdAt);
     const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
+    const imgUrl = item.imagePath ? getImageUrl(item.imagePath) : null;
 
     return (
       <TouchableOpacity
@@ -53,7 +56,11 @@ export default function ArchiveScreen() {
         activeOpacity={0.7}
       >
         <View style={styles.scanThumb}>
-          <Text style={[styles.scanScore, { color: tierColor }]}>{item.overallScore}</Text>
+          {imgUrl ? (
+            <Image source={{ uri: imgUrl }} style={styles.scanThumbImage} resizeMode="cover" />
+          ) : (
+            <Feather name="image" size={18} color={Colors.textMuted} />
+          )}
         </View>
         <View style={styles.scanInfo}>
           <Text style={styles.scanArchetype}>{item.styleArchetype}</Text>
@@ -82,11 +89,11 @@ export default function ArchiveScreen() {
           <Text style={styles.statLabel}>TOTAL FITS</Text>
         </View>
         <View style={[styles.statItem, styles.statBorder]}>
-          <Text style={styles.statValue}>{avgScore || '—'}</Text>
+          <Text style={styles.statValue}>{avgScore || '\u2014'}</Text>
           <Text style={styles.statLabel}>AVG SCORE</Text>
         </View>
         <View style={styles.statItem}>
-          <Text style={[styles.statValue, { color: Colors.gold }]}>{bestDrip || '—'}</Text>
+          <Text style={[styles.statValue, { color: Colors.gold }]}>{bestDrip || '\u2014'}</Text>
           <Text style={styles.statLabel}>BEST DRIP</Text>
         </View>
       </View>
@@ -222,10 +229,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
+    overflow: 'hidden',
   },
-  scanScore: {
-    fontFamily: 'CormorantGaramond_700Bold',
-    fontSize: 20,
+  scanThumbImage: {
+    width: 48,
+    height: 48,
   },
   scanInfo: {
     flex: 1,

@@ -27,6 +27,7 @@ import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
 import { ScoreDisplay } from '@/components/ScoreDisplay';
 import { CategoryBar } from '@/components/CategoryBar';
 import { ShareCardCapture, shareImage } from '@/components/ShareCard';
+import { getImageUrl } from '@/lib/api';
 
 function OccasionRing({ score, label }: { score: number; label: string }) {
   const size = 60;
@@ -144,9 +145,7 @@ export default function ResultScreen() {
     await shareImage(uri);
   }, []);
 
-  const imageUrl = scanData.imagePath
-    ? `https://${process.env.EXPO_PUBLIC_DOMAIN}/api/uploads/${scanData.imagePath.split('/').pop()}`
-    : null;
+  const imageUrl = scanData.imagePath ? getImageUrl(scanData.imagePath) : null;
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
@@ -159,6 +158,7 @@ export default function ResultScreen() {
           vibeTags={scanData.vibeTags}
           scores={scanData.scores}
           celebrityMatch={scanData.celebrityMatch}
+          photoUri={imageUrl}
           onCapture={onShareCardCaptured}
         />
       )}

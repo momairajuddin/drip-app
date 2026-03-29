@@ -5,7 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
-  Alert,
+  Image,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter } from 'expo-router';
@@ -15,9 +15,10 @@ import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useListScans } from '@workspace/api-client-react';
+import type { ScanSummary } from '@workspace/api-client-react';
 import { Colors, getTierColor } from '@/constants/colors';
-import { useAuth } from '@/context/AuthContext';
 import { useDemo } from '@/context/DemoContext';
+import { getImageUrl } from '@/lib/api';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -52,7 +53,7 @@ export default function HomeScreen() {
     router.push('/camera');
   };
 
-  const recentItems = Array.isArray(recentScans) ? recentScans.slice(0, 4) : [];
+  const recentItems = (Array.isArray(recentScans) ? recentScans.slice(0, 4) : []) as ScanSummary[];
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
@@ -100,17 +101,27 @@ export default function HomeScreen() {
         <View style={styles.recentSection}>
           <Text style={styles.recentLabel}>RECENT</Text>
           <View style={styles.recentRow}>
-            {recentItems.map((scan: { id: number; overallScore: number }) => (
-              <TouchableOpacity
-                key={scan.id}
-                style={styles.recentThumb}
-                onPress={() => router.push({ pathname: '/result', params: { scanId: String(scan.id) } })}
-              >
-                <View style={styles.recentThumbInner}>
-                  <Text style={[styles.recentScore, { color: getTierColor(scan.overallScore) }]}>{scan.overallScore}</Text>
-                </View>
-              </TouchableOpacity>
-            ))}
+            {recentItems.map((scan) => {
+              const imgUrl = scan.imagePath ? getImageUrl(scan.imagePath) : null;
+              return (
+                <TouchableOpacity
+                  key={scan.id}
+                  style={styles.recentThumb}
+                  onPress={() => router.push({ pathname: '/result', params: { scanId: String(scan.id) } })}
+                >
+                  {imgUrl ? (
+                    <Image source={{ uri: imgUrl }} style={styles.recentThumbImage} resizeMode="cover" />
+                  ) : (
+                    <View style={styles.recentThumbInner}>
+                      <Feather name="image" size={16} color={Colors.textMuted} />
+                    </View>
+                  )}
+                  <View style={[styles.recentScoreBadge, { backgroundColor: getTierColor(scan.overallScore) }]}>
+                    <Text style={styles.recentScoreText}>{scan.overallScore}</Text>
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       )}
@@ -270,17 +281,31 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   recentThumb: {
-    width: 56,
-    height: 56,
-    backgroundColor: Colors.mediumGray,
+    width: 64,
+    height: 64,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  recentThumbImage: {
+    width: '100%',
+    height: '100%',
   },
   recentThumbInner: {
     flex: 1,
+    backgroundColor: Colors.mediumGray,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  recentScore: {
-    fontFamily: 'CormorantGaramond_700Bold',
-    fontSize: 18,
+  recentScoreBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+  },
+  recentScoreText: {
+    fontFamily: 'Outfit_700Bold',
+    fontSize: 9,
+    color: Colors.black,
   },
 });

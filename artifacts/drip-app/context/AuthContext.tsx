@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { useRouter, useSegments } from 'expo-router';
 import { setAuthTokenGetter } from '@workspace/api-client-react';
+import { setApiToken } from '@/lib/api';
 
 interface AuthContextType {
   token: string | null;
@@ -75,6 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setAuthTokenGetter(() => token);
+    setApiToken(token);
   }, [token]);
 
   useProtectedRoute(token, isLoading);

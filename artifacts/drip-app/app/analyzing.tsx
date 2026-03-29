@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 import { useDemo } from '@/context/DemoContext';
+import { uploadScan } from '@/lib/api';
 
 const STATUS_TEXTS = [
   'ANALYZING SILHOUETTE',
@@ -116,34 +117,7 @@ export default function AnalyzingScreen() {
 
     const uploadAndAnalyze = async () => {
       try {
-        const baseUrl = `https://${process.env.EXPO_PUBLIC_DOMAIN}`;
-        const formData = new FormData();
-
-        if (Platform.OS === 'web') {
-          const response = await fetch(imageUri);
-          const blob = await response.blob();
-          formData.append('image', blob, 'outfit.jpg');
-        } else {
-          // React Native's FormData.append() accepts {uri,type,name} objects at runtime
-          // but TypeScript's DOM FormData types only allow string|Blob
-          // @ts-expect-error -- React Native FormData file object
-          formData.append('image', { uri: imageUri, type: 'image/jpeg', name: 'outfit.jpg' });
-        }
-
-        const res = await fetch(`${baseUrl}/api/scan`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
-        });
-
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error((errBody as { error?: string }).error || 'Analysis failed');
-        }
-
-        const result = await res.json();
+        const result = await uploadScan(imageUri);
 
         if (Platform.OS !== 'web') {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -151,7 +125,7 @@ export default function AnalyzingScreen() {
 
         router.replace({
           pathname: '/result',
-          params: { scanId: String((result as { id: number }).id) },
+          params: { scanId: String(result.id) },
         });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Failed to analyze';

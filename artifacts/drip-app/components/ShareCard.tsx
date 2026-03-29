@@ -1,5 +1,5 @@
 import React, { useRef, useCallback } from 'react';
-import { View, Text, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet, Platform, Image } from 'react-native';
 import ViewShot from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import * as Haptics from 'expo-haptics';
@@ -12,14 +12,21 @@ interface ShareCardProps {
   vibeTags?: string[];
   scores?: ScanResultScores;
   celebrityMatch?: CelebrityMatch;
+  photoUri?: string | null;
 }
 
-export function ShareCard({ score, archetype, vibeTags, scores, celebrityMatch }: ShareCardProps) {
+export function ShareCard({ score, archetype, vibeTags, scores, celebrityMatch, photoUri }: ShareCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
         <Text style={styles.logo}>DRIP<Text style={styles.dot}>.</Text></Text>
       </View>
+
+      {photoUri && (
+        <View style={styles.photoContainer}>
+          <Image source={{ uri: photoUri }} style={styles.photo} resizeMode="cover" />
+        </View>
+      )}
 
       <View style={[styles.scoreSection, { borderColor: getTierColor(score) }]}>
         <Text style={[styles.scoreNum, { color: getTierColor(score) }]}>
@@ -124,7 +131,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   header: {
-    marginBottom: 60,
+    marginBottom: 40,
   },
   logo: {
     fontFamily: 'CormorantGaramond_700Bold',
@@ -135,17 +142,27 @@ const styles = StyleSheet.create({
   dot: {
     color: Colors.gold,
   },
+  photoContainer: {
+    width: 400,
+    height: 400,
+    marginBottom: 40,
+    overflow: 'hidden',
+  },
+  photo: {
+    width: '100%',
+    height: '100%',
+  },
   scoreSection: {
     borderWidth: 2,
-    paddingVertical: 48,
+    paddingVertical: 36,
     paddingHorizontal: 80,
     alignItems: 'center',
-    marginBottom: 48,
+    marginBottom: 36,
   },
   scoreNum: {
     fontFamily: 'CormorantGaramond_700Bold',
-    fontSize: 144,
-    lineHeight: 160,
+    fontSize: 120,
+    lineHeight: 130,
   },
   tierLabel: {
     fontFamily: 'Outfit_600SemiBold',
