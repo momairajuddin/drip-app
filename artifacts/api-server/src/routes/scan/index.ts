@@ -327,6 +327,16 @@ router.delete("/scans/:id", authMiddleware, async (req: AuthRequest, res): Promi
     fs.unlink(filePath, () => {});
   }
 
+  const userScans = await db.select({
+    overallScore: scansTable.overallScore,
+  }).from(scansTable).where(eq(scansTable.userId, req.userId!));
+
+  const totalScans = userScans.length;
+  const highestScore = totalScans > 0 ? Math.max(...userScans.map(s => s.overallScore)) : 0;
+  const avgScore = totalScans > 0 ? Math.round((userScans.reduce((sum, s) => sum + s.overallScore, 0) / totalScans) * 10) / 10 : 0;
+
+  await db.update(usersTable).set({ totalScans, highestScore, avgScore }).where(eq(usersTable.id, req.userId!));
+
   res.json({ success: true });
 });
 
