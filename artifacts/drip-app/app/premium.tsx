@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -6,12 +6,15 @@ import {
   ScrollView,
   StyleSheet,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Feather } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSubscribe, useGetMe, getGetMeQueryKey } from '@workspace/api-client-react';
 import { Colors } from '@/constants/colors';
 
 const FREE_FEATURES = [
@@ -34,7 +37,29 @@ const PRO_FEATURES = [
 export default function PremiumScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
+  const { data: user } = useGetMe();
+  const { mutate: subscribe, isPending } = useSubscribe();
+  const [activated, setActivated] = useState(false);
+
+  const isPro = (user as { isPremium?: boolean } | undefined)?.isPremium || activated;
+
+  const handleSubscribe = () => {
+    if (isPro || isPending) return;
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    }
+    subscribe(undefined, {
+      onSuccess: () => {
+        setActivated(true);
+        queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
+        if (Platform.OS !== 'web') {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+      },
+    });
+  };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + webTopPadding }]}>
@@ -48,7 +73,9 @@ export default function PremiumScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>DRIP<Text style={styles.dot}>.</Text> PRO</Text>
-        <Text style={styles.subtitle}>UNLOCK YOUR FULL STYLE POTENTIAL</Text>
+        <Text style={styles.subtitle}>
+          {isPro ? 'YOU HAVE FULL ACCESS' : 'UNLOCK YOUR FULL STYLE POTENTIAL'}
+        </Text>
 
         <View style={styles.comparison}>
           <View style={styles.planCol}>
@@ -72,16 +99,41 @@ export default function PremiumScreen() {
           </View>
         </View>
 
-        <View style={styles.pricingSection}>
-          <Text style={styles.price}>$4.99</Text>
-          <Text style={styles.priceUnit}>/ MONTH</Text>
-        </View>
-
-        <TouchableOpacity style={styles.ctaBtn} activeOpacity={0.8}>
-          <Text style={styles.ctaText}>START FREE TRIAL</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.trialNote}>7-day free trial, cancel anytime</Text>
+        {isPro ? (
+          <>
+            <View style={styles.activeBadge}>
+              <Feather name="check-circle" size={20} color={Colors.white} />
+              <Text style={styles.activeText}>PRO ACTIVE</Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.ctaBtn, { backgroundColor: Colors.darkGray, borderWidth: 1, borderColor: Colors.white }]}
+              onPress={() => router.back()}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.ctaText, { color: Colors.white }]}>BACK TO APP</Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <View style={styles.pricingSection}>
+              <Text style={styles.price}>$4.99</Text>
+              <Text style={styles.priceUnit}>/ MONTH</Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.ctaBtn, isPending && { opacity: 0.6 }]}
+              onPress={handleSubscribe}
+              activeOpacity={0.8}
+              disabled={isPending}
+            >
+              {isPending ? (
+                <ActivityIndicator color={Colors.black} size="small" />
+              ) : (
+                <Text style={styles.ctaText}>START FREE TRIAL</Text>
+              )}
+            </TouchableOpacity>
+            <Text style={styles.trialNote}>7-day free trial, cancel anytime</Text>
+          </>
+        )}
       </ScrollView>
     </View>
   );
@@ -192,5 +244,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.textMuted,
     marginTop: 12,
+  },
+  activeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 24,
+  },
+  activeText: {
+    fontFamily: 'Syne_700Bold',
+    fontSize: 24,
+    color: Colors.white,
+    letterSpacing: 4,
   },
 });

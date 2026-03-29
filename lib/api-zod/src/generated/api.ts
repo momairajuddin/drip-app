@@ -88,6 +88,20 @@ export const GetMeResponse = zod.object({
 });
 
 /**
+ * @summary Activate premium subscription
+ */
+export const SubscribeResponse = zod.object({
+  id: zod.number(),
+  email: zod.string(),
+  username: zod.string(),
+  isPremium: zod.boolean(),
+  totalScans: zod.number(),
+  highestScore: zod.number(),
+  avgScore: zod.number(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
  * @summary Upload and analyze an outfit
  */
 export const CreateScanBody = zod.object({

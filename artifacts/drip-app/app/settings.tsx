@@ -125,7 +125,13 @@ export default function SettingsScreen() {
           >
             <Feather name="zap" size={18} color={Colors.white} />
             <Text style={styles.menuText}>DRIP PRO</Text>
-            <Feather name="chevron-right" size={18} color={Colors.textMuted} />
+            {(user as { isPremium?: boolean } | undefined)?.isPremium ? (
+              <View style={{ backgroundColor: Colors.white, paddingHorizontal: 8, paddingVertical: 2 }}>
+                <Text style={{ fontFamily: 'Outfit_700Bold', fontSize: 10, color: Colors.black, letterSpacing: 2 }}>ACTIVE</Text>
+              </View>
+            ) : (
+              <Feather name="chevron-right" size={18} color={Colors.textMuted} />
+            )}
           </TouchableOpacity>
 
           <View style={styles.menuItem}>

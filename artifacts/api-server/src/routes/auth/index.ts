@@ -229,6 +229,27 @@ router.delete("/auth/me", authMiddleware, async (req: AuthRequest, res): Promise
   res.json({ success: true });
 });
 
+router.post("/auth/subscribe", authMiddleware, async (req: AuthRequest, res): Promise<void> => {
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!)).limit(1);
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+
+  await db.update(usersTable).set({ isPremium: true }).where(eq(usersTable.id, req.userId!));
+
+  res.json({
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    isPremium: true,
+    totalScans: user.totalScans,
+    highestScore: user.highestScore,
+    avgScore: user.avgScore,
+    createdAt: user.createdAt.toISOString(),
+  });
+});
+
 router.get("/auth/me", authMiddleware, async (req: AuthRequest, res): Promise<void> => {
   const [user] = await db.select().from(usersTable).where(eq(usersTable.id, req.userId!)).limit(1);
   if (!user) {
