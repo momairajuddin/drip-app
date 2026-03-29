@@ -55,10 +55,20 @@ function RootLayoutNav() {
   );
 }
 
-function AppForegroundSplash() {
+function SplashGuard() {
   const router = useRouter();
   const pathname = usePathname();
   const appState = useRef(AppState.currentState);
+  const hasShownSplash = useRef(false);
+
+  useEffect(() => {
+    if (!hasShownSplash.current && pathname !== "/") {
+      hasShownSplash.current = true;
+      router.replace("/");
+    } else {
+      hasShownSplash.current = true;
+    }
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === "web") return;
@@ -108,7 +118,7 @@ export default function RootLayout() {
             <KeyboardProvider>
               <AuthProvider>
                 <DemoProvider>
-                  <AppForegroundSplash />
+                  <SplashGuard />
                   <RootLayoutNav />
                 </DemoProvider>
               </AuthProvider>
