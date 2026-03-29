@@ -32,8 +32,8 @@ export function getTierLabel(score: number): string {
   if (score >= 9) return 'ICONIC';
   if (score >= 8) return 'HEAT';
   if (score >= 7) return 'VALID';
-  if (score >= 6) return 'MID';
-  if (score >= 5) return 'BASIC';
+  if (score >= 6) return 'IGHT';
+  if (score >= 5) return 'MID';
   if (score >= 4) return 'WACK';
   if (score >= 3) return 'TRASH';
   return 'GARBAGE';
