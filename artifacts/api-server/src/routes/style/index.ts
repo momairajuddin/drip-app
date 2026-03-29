@@ -118,6 +118,8 @@ router.get("/similar/:scanId", authMiddleware, async (req: AuthRequest, res): Pr
   }
   const queryKeywords = [...new Set(rawKeywords.filter((k) => k.length > 0))];
 
+  const scanGender = (scan.gender || "").toLowerCase();
+
   const scored = allOutfits.map((outfit) => {
     let score = 0;
     const outfitTags = (outfit.tags || []).map((t: string) => t.toLowerCase());
@@ -134,18 +136,35 @@ router.get("/similar/:scanId", authMiddleware, async (req: AuthRequest, res): Pr
       score += 3;
     }
 
+    const outfitGender = (outfit.gender || "unisex").toLowerCase();
+    const genderMatch = outfitGender === "unisex" || !scanGender || outfitGender === scanGender;
+    if (genderMatch) {
+      score += 2;
+    } else {
+      score -= 10;
+    }
+
     return { outfit, score };
   });
 
   const matched = scored.filter((s) => s.score > 0);
   matched.sort((a, b) => b.score - a.score);
 
-  const topOutfits = matched.slice(0, 4).map((s) => s.outfit);
+  let topOutfits = matched.slice(0, 4).map((s) => s.outfit);
 
   if (topOutfits.length === 0) {
-    const fallback = await db.select().from(curatedOutfitsTable)
-      .orderBy(sql`RANDOM()`)
-      .limit(4);
+    const genderFilter = scanGender === "male" || scanGender === "female" ? scanGender : null;
+    let fallback;
+    if (genderFilter) {
+      fallback = await db.select().from(curatedOutfitsTable)
+        .where(sql`${curatedOutfitsTable.gender} = ${genderFilter} OR ${curatedOutfitsTable.gender} = 'unisex'`)
+        .orderBy(sql`RANDOM()`)
+        .limit(4);
+    } else {
+      fallback = await db.select().from(curatedOutfitsTable)
+        .orderBy(sql`RANDOM()`)
+        .limit(4);
+    }
     res.json(fallback);
     return;
   }

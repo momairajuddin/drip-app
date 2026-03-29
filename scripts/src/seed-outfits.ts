@@ -5,10 +5,10 @@ import seedData from "./seed-outfits.json" with { type: "json" };
 async function seed() {
   await db.execute(sql`DELETE FROM curated_outfits`);
 
-  const rows = seedData.map((item: { imageUrl: string; styleArchetype: string; tags: string[] }) => ({
+  const rows = seedData.map((item: { imageUrl: string; styleArchetype: string; tags: string[]; gender?: string }) => ({
     imageUrl: item.imageUrl,
     styleArchetype: item.styleArchetype,
-    gender: "unisex",
+    gender: item.gender || "unisex",
     season: "all",
     tags: item.tags,
   }));
