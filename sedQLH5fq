@@ -1,0 +1,37 @@
+modules = ["nodejs-24"]
+
+[[artifacts]]
+id = "artifacts/api-server"
+
+[[artifacts]]
+id = "artifacts/mockup-sandbox"
+
+[deployment]
+router = "application"
+deploymentTarget = "autoscale"
+
+[deployment.postBuild]
+args = ["pnpm", "store", "prune"]
+env = { "CI" = "true" }
+
+[workflows]
+runButton = "Project"
+
+[agent]
+stack = "PNPM_WORKSPACE"
+expertMode = true
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+
+JWT_SECRET = "f766b14d161d44b907c590c0c5b8238869080c140be3c118f68bd48b75579d6e"
+=======
+
+[nix]
+channel = "stable-25_05"
+>>>>>>> 85b4bd9 (feat: Add Google & Apple Sign-In to DRIP. app)

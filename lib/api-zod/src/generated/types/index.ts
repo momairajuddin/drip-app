@@ -21,6 +21,8 @@ export * from "./registerBody";
 export * from "./scanResult";
 export * from "./scanResultScores";
 export * from "./scanSummary";
+export * from "./socialLoginBody";
+export * from "./socialLoginBodyProvider";
 export * from "./styleDnaLocked";
 export * from "./styleDnaResponse";
 export * from "./styleDnaResponseAvgScores";

@@ -26,6 +26,20 @@ export interface LoginBody {
   password: string;
 }
 
+export type SocialLoginBodyProvider =
+  (typeof SocialLoginBodyProvider)[keyof typeof SocialLoginBodyProvider];
+
+export const SocialLoginBodyProvider = {
+  google: "google",
+  apple: "apple",
+} as const;
+
+export interface SocialLoginBody {
+  provider: SocialLoginBodyProvider;
+  idToken: string;
+  fullName?: string;
+}
+
 export interface UserProfile {
   id: number;
   email: string;

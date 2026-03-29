@@ -51,6 +51,29 @@ export const LoginResponse = zod.object({
 });
 
 /**
+ * @summary Social login (Google/Apple)
+ */
+export const SocialLoginBody = zod.object({
+  provider: zod.enum(["google", "apple"]),
+  idToken: zod.string(),
+  fullName: zod.string().optional(),
+});
+
+export const SocialLoginResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.number(),
+    email: zod.string(),
+    username: zod.string(),
+    isPremium: zod.boolean(),
+    totalScans: zod.number(),
+    highestScore: zod.number(),
+    avgScore: zod.number(),
+    createdAt: zod.coerce.date(),
+  }),
+});
+
+/**
  * @summary Get current user
  */
 export const GetMeResponse = zod.object({

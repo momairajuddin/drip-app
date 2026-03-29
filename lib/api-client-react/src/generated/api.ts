@@ -27,6 +27,7 @@ import type {
   RegisterBody,
   ScanResult,
   ScanSummary,
+  SocialLoginBody,
   StyleDnaLocked,
   StyleDnaResponse,
   UserProfile,
@@ -287,6 +288,92 @@ export const useLogin = <
   TContext
 > => {
   return useMutation(getLoginMutationOptions(options));
+};
+
+/**
+ * @summary Social login (Google/Apple)
+ */
+export const getSocialLoginUrl = () => {
+  return `/api/auth/social`;
+};
+
+export const socialLogin = async (
+  socialLoginBody: SocialLoginBody,
+  options?: RequestInit,
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getSocialLoginUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(socialLoginBody),
+  });
+};
+
+export const getSocialLoginMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof socialLogin>>,
+    TError,
+    { data: BodyType<SocialLoginBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof socialLogin>>,
+  TError,
+  { data: BodyType<SocialLoginBody> },
+  TContext
+> => {
+  const mutationKey = ["socialLogin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof socialLogin>>,
+    { data: BodyType<SocialLoginBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return socialLogin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SocialLoginMutationResult = NonNullable<
+  Awaited<ReturnType<typeof socialLogin>>
+>;
+export type SocialLoginMutationBody = BodyType<SocialLoginBody>;
+export type SocialLoginMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Social login (Google/Apple)
+ */
+export const useSocialLogin = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof socialLogin>>,
+    TError,
+    { data: BodyType<SocialLoginBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof socialLogin>>,
+  TError,
+  { data: BodyType<SocialLoginBody> },
+  TContext
+> => {
+  return useMutation(getSocialLoginMutationOptions(options));
 };
 
 /**

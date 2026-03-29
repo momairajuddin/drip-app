@@ -7,14 +7,31 @@ import {
   StyleSheet,
   ActivityIndicator,
   Platform,
+  ScrollView,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
+import * as AuthSession from 'expo-auth-session';
+import * as Crypto from 'expo-crypto';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRegister, useLogin } from '@workspace/api-client-react';
+import { useRegister, useLogin, useSocialLogin } from '@workspace/api-client-react';
 import type { AuthResponse } from '@workspace/api-client-react';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
+
+const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || '';
+
+const googleDiscovery = {
+  authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
+  tokenEndpoint: 'https://oauth2.googleapis.com/token',
+};
+
+function AppleLogo({ size = 18 }: { size?: number }) {
+  return (
+    <Text style={{ fontSize: size, color: '#FFFFFF', marginRight: 8 }}>&#xF8FF;</Text>
+  );
+}
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
@@ -23,10 +40,12 @@ export default function LoginScreen() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [socialLoading, setSocialLoading] = useState<'google' | 'apple' | null>(null);
   const { login: saveToken } = useAuth();
 
   const registerMutation = useRegister();
   const loginMutation = useLogin();
+  const socialLoginMutation = useSocialLogin();
 
   const isLoading = registerMutation.isPending || loginMutation.isPending;
 
@@ -59,10 +78,110 @@ export default function LoginScreen() {
     }
   };
 
+  const handleGoogleSignIn = async () => {
+    setError('');
+    setSocialLoading('google');
+
+    try {
+      if (Platform.OS !== 'web') {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+
+      const redirectUri = AuthSession.makeRedirectUri({ scheme: 'drip-app' });
+      const nonce = await Crypto.digestStringAsync(
+        Crypto.CryptoDigestAlgorithm.SHA256,
+        Math.random().toString(36)
+      );
+
+      const authRequest = new AuthSession.AuthRequest({
+        clientId: GOOGLE_CLIENT_ID,
+        redirectUri,
+        scopes: ['openid', 'profile', 'email'],
+        responseType: AuthSession.ResponseType.IdToken,
+        extraParams: { nonce },
+      });
+
+      const result = await authRequest.promptAsync(googleDiscovery);
+
+      if (result.type === 'cancel' || result.type === 'dismiss') {
+        setSocialLoading(null);
+        return;
+      }
+
+      if (result.type === 'success' && result.params?.id_token) {
+        const response = await socialLoginMutation.mutateAsync({
+          data: { provider: 'google' as const, idToken: result.params.id_token },
+        }) as AuthResponse;
+        await saveToken(response.token);
+      } else {
+        setError('Google sign-in failed. Please try again.');
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Google sign-in failed';
+      setError(message);
+    } finally {
+      setSocialLoading(null);
+    }
+  };
+
+  const handleAppleSignIn = async () => {
+    setError('');
+    setSocialLoading('apple');
+
+    try {
+      if (Platform.OS !== 'web') {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+
+      if (Platform.OS === 'ios') {
+        const credential = await AppleAuthentication.signInAsync({
+          requestedScopes: [
+            AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+            AppleAuthentication.AppleAuthenticationScope.EMAIL,
+          ],
+        });
+
+        if (!credential.identityToken) {
+          setError('Apple sign-in failed. No identity token received.');
+          setSocialLoading(null);
+          return;
+        }
+
+        const fullName = credential.fullName
+          ? [credential.fullName.givenName, credential.fullName.familyName].filter(Boolean).join(' ')
+          : undefined;
+
+        const response = await socialLoginMutation.mutateAsync({
+          data: {
+            provider: 'apple' as const,
+            idToken: credential.identityToken,
+            fullName: fullName || undefined,
+          },
+        }) as AuthResponse;
+        await saveToken(response.token);
+      } else {
+        setError('Apple Sign-In is only available on iOS devices');
+      }
+    } catch (err: unknown) {
+      if ((err as { code?: string })?.code === 'ERR_REQUEST_CANCELED') {
+        setSocialLoading(null);
+        return;
+      }
+      const message = err instanceof Error ? err.message : 'Apple sign-in failed';
+      setError(message);
+    } finally {
+      setSocialLoading(null);
+    }
+  };
+
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 60 + webTopPadding }]}>
+    <ScrollView
+      style={[styles.container, { paddingTop: insets.top + 60 + webTopPadding }]}
+      contentContainerStyle={styles.contentContainer}
+      keyboardShouldPersistTaps="handled"
+    >
       <StatusBar style="light" />
 
       <View style={styles.header}>
@@ -134,15 +253,85 @@ export default function LoginScreen() {
           )}
         </TouchableOpacity>
       </View>
+
+      <View style={styles.dividerContainer}>
+        <View style={styles.dividerLine} />
+        <Text style={styles.dividerText}>OR</Text>
+        <View style={styles.dividerLine} />
+      </View>
+
+      <View style={styles.socialContainer}>
+        <TouchableOpacity
+          style={styles.googleBtn}
+          onPress={handleGoogleSignIn}
+          disabled={socialLoading !== null}
+          activeOpacity={0.7}
+        >
+          {socialLoading === 'google' ? (
+            <ActivityIndicator color={Colors.black} />
+          ) : (
+            <View style={styles.socialBtnContent}>
+              <GoogleIcon />
+              <Text style={styles.googleBtnText}>Continue with Google</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        {Platform.OS === 'ios' && (
+          <TouchableOpacity
+            style={styles.appleBtn}
+            onPress={handleAppleSignIn}
+            disabled={socialLoading !== null}
+            activeOpacity={0.7}
+          >
+            {socialLoading === 'apple' ? (
+              <ActivityIndicator color={Colors.white} />
+            ) : (
+              <View style={styles.socialBtnContent}>
+                <Text style={styles.appleLogo}>{'\uF8FF'}</Text>
+                <Text style={styles.appleBtnText}>Continue with Apple</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <View style={googleIconStyles.container}>
+      <Text style={googleIconStyles.letter}>G</Text>
     </View>
   );
 }
+
+const googleIconStyles = StyleSheet.create({
+  container: {
+    width: 20,
+    height: 20,
+    borderRadius: 2,
+    backgroundColor: '#4285F4',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  letter: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+});
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.black,
     paddingHorizontal: 32,
+  },
+  contentContainer: {
+    paddingBottom: 40,
   },
   header: {
     alignItems: 'center',
@@ -218,5 +407,65 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: Colors.black,
     letterSpacing: 4,
+  },
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 28,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: Colors.border,
+  },
+  dividerText: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 12,
+    color: Colors.textSecondary,
+    letterSpacing: 3,
+    marginHorizontal: 16,
+  },
+  socialContainer: {
+    gap: 12,
+  },
+  googleBtn: {
+    backgroundColor: Colors.white,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    minHeight: 50,
+  },
+  appleBtn: {
+    backgroundColor: Colors.black,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: Colors.white,
+    minHeight: 50,
+  },
+  socialBtnContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  googleBtnText: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 15,
+    color: Colors.black,
+    letterSpacing: 0.5,
+  },
+  appleLogo: {
+    fontSize: 18,
+    color: Colors.white,
+    marginRight: 10,
+  },
+  appleBtnText: {
+    fontFamily: 'Outfit_600SemiBold',
+    fontSize: 15,
+    color: Colors.white,
+    letterSpacing: 0.5,
   },
 });

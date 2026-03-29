@@ -87,6 +87,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /auth/social:
+    post:
+      operationId: socialLogin
+      tags: [auth]
+      summary: Social login (Google/Apple)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SocialLoginBody"
+      responses:
+        "200":
+          description: Login or registration successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Invalid token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /auth/me:
     get:
       operationId: getMe
@@ -306,6 +337,20 @@ components:
       required:
         - email
         - password
+
+    SocialLoginBody:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum: [google, apple]
+        idToken:
+          type: string
+        fullName:
+          type: string
+      required:
+        - provider
+        - idToken
 
     UserProfile:
       type: object

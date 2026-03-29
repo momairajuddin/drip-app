@@ -42,7 +42,7 @@ artifacts-monorepo/
 
 ## Database Schema
 
-- **users** — id, email, username, passwordHash, isPremium, totalScans, highestScore, avgScore, timestamps
+- **users** — id, email, username, passwordHash (nullable for social-only users), authProvider (email/google/apple), isPremium, totalScans, highestScore, avgScore, timestamps
 - **scans** — id, userId, imageUrl, overallScore, scores (JSON: fit/color/coherence/trend/signature), styleArchetype, gender, upgradeRecommendations (JSON), celebrityMatch (JSON), timestamps
 - **curated_outfits** — id, imageUrl, styleArchetype, gender, tags, description
 
@@ -53,6 +53,7 @@ All routes are prefixed with `/api`:
 ### Auth
 - `POST /auth/register` — Create account (email, username, password) → JWT token + user
 - `POST /auth/login` — Login (email, password) → JWT token + user
+- `POST /auth/social` — Social login via Google or Apple (provider, idToken) → JWT token + user (creates account if new email, links if existing)
 - `GET /auth/me` — Get current user profile (requires auth)
 
 ### Scan
@@ -101,7 +102,7 @@ Every package extends `tsconfig.base.json` which sets `composite: true`. The roo
 ### `artifacts/api-server` (`@workspace/api-server`)
 
 Express 5 API server for DRIP. Routes in `src/routes/`:
-- `auth/` — register, login, me (JWT + bcrypt)
+- `auth/` — register, login, social (Google/Apple OAuth), me (JWT + bcrypt)
 - `scan/` — image upload (multer + sharp), OpenAI vision analysis, fallback system
 - `style/` — style DNA aggregation, similar outfits
 - `src/middlewares/auth.ts` — JWT auth middleware
@@ -137,9 +138,9 @@ Expo React Native mobile app. "Editorial Noir" design aesthetic — pure black b
 - 3 tabs: Camera/Home, Archive, Style DNA
 - Modal screens: Analyzing, Result, Settings, Premium
 
-**Key packages:** expo-camera, expo-image-picker, expo-secure-store, react-native-svg, expo-linear-gradient
+**Key packages:** expo-camera, expo-image-picker, expo-secure-store, expo-auth-session, expo-crypto, expo-apple-authentication, react-native-svg, expo-linear-gradient
 **API client:** Uses generated hooks from `@workspace/api-client-react` (`setBaseUrl` + `setAuthTokenGetter`)
-**Auth:** JWT stored via expo-secure-store, token getter wired to API client
+**Auth:** JWT stored via expo-secure-store, token getter wired to API client. Supports Google Sign-In (via expo-auth-session) and Apple Sign-In (via expo-apple-authentication on iOS)
 **Demo mode:** 5x logo tap unlocks demo features
 
 ### `scripts` (`@workspace/scripts`)
