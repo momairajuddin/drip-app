@@ -113,6 +113,11 @@ export default function ResultScreen() {
     query: { queryKey: getGetSimilarOutfitsQueryKey(id), enabled: isRealScan },
   });
 
+  const onShareCardCaptured = useCallback(async (uri: string) => {
+    setIsCapturing(false);
+    await shareImage(uri);
+  }, []);
+
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
 
   const resolvedScan = parsedDemo ?? scan;
@@ -154,11 +159,6 @@ export default function ResultScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setTimeout(() => setIsCapturing(true), 150);
   };
-
-  const onShareCardCaptured = useCallback(async (uri: string) => {
-    setIsCapturing(false);
-    await shareImage(uri);
-  }, []);
 
   const imageUrl = scanData.imagePath ? getImageUrl(scanData.imagePath) : null;
 
