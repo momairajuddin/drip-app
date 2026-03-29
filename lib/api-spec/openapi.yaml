@@ -3,13 +3,19 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DRIP. API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: scan
+    description: Outfit scan operations
+  - name: style
+    description: Style DNA and similar outfits
 paths:
   /healthz:
     get:
@@ -24,7 +30,235 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /scan:
+    post:
+      operationId: createScan
+      tags: [scan]
+      summary: Upload and analyze an outfit
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+              required:
+                - image
+      responses:
+        "201":
+          description: Scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /scans:
+    get:
+      operationId: listScans
+      tags: [scan]
+      summary: List user scans
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [recent, score]
+            default: recent
+      responses:
+        "200":
+          description: List of scans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScanSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /scans/{id}:
+    get:
+      operationId: getScan
+      tags: [scan]
+      summary: Get full scan result
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Full scan result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /style-dna:
+    get:
+      operationId: getStyleDna
+      tags: [style]
+      summary: Get style DNA profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Style DNA profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StyleDnaResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Not enough scans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StyleDnaLocked"
+
+  /similar/{scanId}:
+    get:
+      operationId: getSimilarOutfits
+      tags: [style]
+      summary: Get similar outfits
+      parameters:
+        - name: scanId
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Similar outfits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CuratedOutfit"
+        "404":
+          description: Scan not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +268,349 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    RegisterBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        username:
+          type: string
+          minLength: 3
+        password:
+          type: string
+          minLength: 6
+      required:
+        - email
+        - username
+        - password
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: number
+        email:
+          type: string
+        username:
+          type: string
+        isPremium:
+          type: boolean
+        totalScans:
+          type: number
+        highestScore:
+          type: number
+        avgScore:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - email
+        - username
+        - isPremium
+        - totalScans
+        - highestScore
+        - avgScore
+        - createdAt
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserProfile"
+      required:
+        - token
+        - user
+
+    CategoryScore:
+      type: object
+      properties:
+        score:
+          type: number
+        detail:
+          type: string
+      required:
+        - score
+        - detail
+
+    Upgrade:
+      type: object
+      properties:
+        swap:
+          type: string
+        with:
+          type: string
+        score_increase:
+          type: number
+        search_query:
+          type: string
+        price_range:
+          type: string
+      required:
+        - swap
+        - with
+        - score_increase
+        - search_query
+        - price_range
+
+    OccasionMatch:
+      type: object
+      properties:
+        casual:
+          type: number
+        date:
+          type: number
+        work:
+          type: number
+        formal:
+          type: number
+        street:
+          type: number
+      required:
+        - casual
+        - date
+        - work
+        - formal
+        - street
+
+    CelebrityMatch:
+      type: object
+      properties:
+        name:
+          type: string
+        match_percent:
+          type: number
+        why:
+          type: string
+      required:
+        - name
+        - match_percent
+        - why
+
+    ScanResult:
+      type: object
+      properties:
+        id:
+          type: number
+        userId:
+          type: number
+        imagePath:
+          type: string
+        overallScore:
+          type: number
+        scores:
+          type: object
+          properties:
+            fit:
+              $ref: "#/components/schemas/CategoryScore"
+            color:
+              $ref: "#/components/schemas/CategoryScore"
+            style_coherence:
+              $ref: "#/components/schemas/CategoryScore"
+            trend_alignment:
+              $ref: "#/components/schemas/CategoryScore"
+            signature_factor:
+              $ref: "#/components/schemas/CategoryScore"
+          required:
+            - fit
+            - color
+            - style_coherence
+            - trend_alignment
+            - signature_factor
+        styleArchetype:
+          type: string
+        archetypeDescription:
+          type: string
+        vibeTags:
+          type: array
+          items:
+            type: string
+        bestElement:
+          type: string
+        weakestElement:
+          type: string
+        occasionMatch:
+          $ref: "#/components/schemas/OccasionMatch"
+        upgrades:
+          type: array
+          items:
+            $ref: "#/components/schemas/Upgrade"
+        similarQueries:
+          type: array
+          items:
+            type: string
+        colorPalette:
+          type: array
+          items:
+            type: string
+        season:
+          type: string
+        celebrityMatch:
+          $ref: "#/components/schemas/CelebrityMatch"
+        gender:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - imagePath
+        - overallScore
+        - scores
+        - styleArchetype
+        - archetypeDescription
+        - vibeTags
+        - bestElement
+        - weakestElement
+        - occasionMatch
+        - upgrades
+        - similarQueries
+        - colorPalette
+        - season
+        - celebrityMatch
+        - gender
+        - createdAt
+
+    ScanSummary:
+      type: object
+      properties:
+        id:
+          type: number
+        imagePath:
+          type: string
+        overallScore:
+          type: number
+        styleArchetype:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - imagePath
+        - overallScore
+        - styleArchetype
+        - createdAt
+
+    StyleDnaResponse:
+      type: object
+      properties:
+        unlocked:
+          type: boolean
+        totalScans:
+          type: number
+        dominantArchetype:
+          type: string
+        dominantArchetypePercent:
+          type: number
+        avgScores:
+          type: object
+          properties:
+            fit:
+              type: number
+            color:
+              type: number
+            coherence:
+              type: number
+            trend:
+              type: number
+            signature:
+              type: number
+          required:
+            - fit
+            - color
+            - coherence
+            - trend
+            - signature
+        colorPalette:
+          type: array
+          items:
+            type: string
+        scoreTrend:
+          type: array
+          items:
+            type: object
+            properties:
+              scanId:
+                type: number
+              score:
+                type: number
+              date:
+                type: string
+                format: date-time
+            required:
+              - scanId
+              - score
+              - date
+        bestScan:
+          $ref: "#/components/schemas/ScanSummary"
+      required:
+        - unlocked
+        - totalScans
+        - dominantArchetype
+        - dominantArchetypePercent
+        - avgScores
+        - colorPalette
+        - scoreTrend
+        - bestScan
+
+    StyleDnaLocked:
+      type: object
+      properties:
+        unlocked:
+          type: boolean
+        totalScans:
+          type: number
+        scansNeeded:
+          type: number
+      required:
+        - unlocked
+        - totalScans
+        - scansNeeded
+
+    CuratedOutfit:
+      type: object
+      properties:
+        id:
+          type: number
+        imageUrl:
+          type: string
+        styleArchetype:
+          type: string
+        gender:
+          type: string
+        season:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - imageUrl
+        - styleArchetype
