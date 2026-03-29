@@ -1,5 +1,12 @@
 import { Platform } from 'react-native';
 
+export class UnauthorizedError extends Error {
+  constructor() {
+    super('Unauthorized');
+    this.name = 'UnauthorizedError';
+  }
+}
+
 let authToken: string | null = null;
 
 export function setApiToken(token: string | null) {
@@ -42,6 +49,10 @@ export async function uploadScan(imageUri: string): Promise<{ id: number }> {
     body: formData,
   });
 
+  if (res.status === 401) {
+    throw new UnauthorizedError();
+  }
+
   if (!res.ok) {
     const errBody = await res.json().catch(() => ({}));
     throw new Error((errBody as { error?: string }).error || 'Analysis failed');
@@ -55,6 +66,10 @@ export async function deleteAccount(): Promise<void> {
     method: 'DELETE',
     headers: getHeaders(),
   });
+  if (res.status === 401) {
+    throw new UnauthorizedError();
+  }
+
   if (!res.ok) {
     throw new Error('Failed to delete account');
   }
