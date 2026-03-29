@@ -1,0 +1,643 @@
+# DRIP. — Native Mobile App Build Prompt
+
+## WHAT THIS IS
+
+DRIP. is an AI-powered outfit rating app. Take a mirror selfie, AI scores your outfit 1-10 with a detailed breakdown, shows similar outfits for inspiration, and recommends specific upgrades. Think "CalAI for food, Umax for faces — DRIP. for fashion."
+
+This is a **native mobile app** built with **React Native + Expo** that runs natively on both iOS and Android. It is NOT a web app or PWA. It uses native device APIs (camera, haptics, share sheet, image picker) and renders platform-native UI components.
+
+The backend is a separate Node/Express API server (can be a second Replit or an API route) with SQLite for data storage and OpenAI GPT-5.4 for vision analysis.
+
+---
+
+## PLATFORM & TECH STACK
+
+### Frontend (Native Mobile)
+- **React Native** with **Expo** (managed workflow)
+- **Expo Router** for file-based navigation
+- **expo-camera** for camera access
+- **expo-image-picker** for gallery uploads
+- **expo-haptics** for tactile feedback
+- **expo-sharing** + **expo-media-library** for share card export
+- **react-native-reanimated** for smooth, high-performance animations
+- **expo-linear-gradient** for gradient backgrounds
+- **NativeWind** (TailwindCSS for React Native) for styling — OR use React Native StyleSheet if NativeWind causes issues
+- **expo-font** for custom Google Fonts
+- **react-native-svg** for charts and radar diagrams
+- **react-native-view-shot** for capturing the score card as a shareable image
+
+### Backend (API Server)
+- **Node.js + Express** (separate Replit project or integrated API)
+- **SQLite** via better-sqlite3
+- **OpenAI API** — model: **gpt-5.4** (the latest flagship model with enhanced vision)
+- **Multer** + **sharp** for image upload handling and compression
+- **JWT** for authentication
+- **Environment variables:** OPENAI_API_KEY, JWT_SECRET
+
+### Preview & Testing
+- Preview the app on a physical phone using **Expo Go** (scan QR code from Replit workspace)
+- The app uses native components and will look/feel like a real App Store app
+
+---
+
+## DESIGN SYSTEM — "Editorial Noir"
+
+### Aesthetic Direction
+Luxury fashion editorial meets minimalist tech. The visual identity of a Celine runway show crossed with Apple hardware design. True black. Sharp white. Surgical typography. The only color in the entire app comes from the score tier — gold, silver, bronze, or steel. This creates a psychological drive: users chase gold.
+
+This is NOT generic dark mode. This is fashion-world darkness — confident, editorial, elevated.
+
+### Color Palette
+```typescript
+const Colors = {
+  // Foundations
+  black: '#000000',
+  blackRich: '#050505',
+  blackElevated: '#0A0A0A',
+  blackHover: '#111111',
+  border: '#1A1A1A',
+  borderLight: '#222222',
+
+  // Text
+  white: '#F5F5F0',        // Warm off-white, NOT pure #FFF — feels luxe
+  whitePure: '#FFFFFF',    // Only for scores and critical emphasis
+  grey1: '#AAAAAA',        // Secondary text
+  grey2: '#666666',        // Tertiary text
+  grey3: '#333333',        // Disabled/placeholders
+
+  // Score Tiers — THE ONLY COLOR IN THE APP
+  scoreGold: '#C9A84C',    // 9.0 - 10.0 — "ELITE"
+  scoreSilver: '#B8B8B8',  // 7.5 - 8.9 — "FIRE"
+  scoreBronze: '#8B7355',  // 6.0 - 7.4 — "SOLID"
+  scoreSteel: '#555555',   // Below 6.0 — "NEEDS WORK"
+
+  // Score Glows
+  glowGold: 'rgba(201, 168, 76, 0.15)',
+  glowSilver: 'rgba(184, 184, 184, 0.12)',
+  glowBronze: 'rgba(139, 115, 85, 0.12)',
+
+  // Functional
+  up: '#4ADE80',           // Score improved — subtle green
+  down: '#F87171',         // Score dropped — subtle red
+};
+```
+
+### Typography
+Load via expo-font from Google Fonts:
+- **Display / Brand:** "Cormorant Garamond" — weight 600/700. High-fashion serif used by actual luxury brands. Used for: the app name "DRIP.", score numbers, section titles.
+- **Body / UI:** "Outfit" — weight 300/400/500. Modern geometric sans-serif, clean and fashion-forward. Used for: body text, labels, buttons, descriptions.
+
+Score numbers use Cormorant Garamond at large sizes (56-72pt) with slight negative letter spacing.
+
+### Layout Conventions
+- Card border radius: 2 (sharp, editorial — NOT rounded. Fashion is angular.)
+- Button border radius: 0 (fully square — an intentional high-fashion choice)
+- Card borders: 1px solid border color, NO shadows (shadows feel techy, borders feel editorial)
+- ALL CAPS for labels and category names with letter-spacing: 3-4
+- Generous spacing between sections (48px)
+- Text line height: 1.6 for body, 1.1 for display
+- Full black backgrounds everywhere — no grey tints
+
+### Haptic Feedback (expo-haptics)
+- `Haptics.impactAsync(ImpactFeedbackStyle.Light)` on: tab switches, button presses
+- `Haptics.impactAsync(ImpactFeedbackStyle.Medium)` on: score reveal moment
+- `Haptics.notificationAsync(NotificationFeedbackType.Success)` on: share completed, claim filed
+
+---
+
+## APP NAVIGATION STRUCTURE
+
+Use Expo Router with a tab-based layout:
+
+```
+app/
+├── _layout.tsx              # Root layout
+├── index.tsx                # Splash/redirect
+├── (auth)/
+│   ├── _layout.tsx
+│   ├── login.tsx
+│   └── register.tsx
+├── (tabs)/
+│   ├── _layout.tsx          # Bottom tab navigator
+│   ├── index.tsx            # Camera/Scan (home tab)
+│   ├── archive.tsx          # Scan history
+│   └── dna.tsx              # Style DNA
+├── scan/
+│   ├── analyzing.tsx        # Loading/scanning screen
+│   └── [id].tsx             # Full result view
+├── settings.tsx
+└── premium.tsx              # Upgrade modal
+```
+
+### Bottom Tab Bar
+- 3 tabs, icon-only (no labels — minimal)
+- Tab 1: Viewfinder icon → Camera/Scan
+- Tab 2: Grid icon → Archive (scan history)
+- Tab 3: Fingerprint/DNA icon → Style DNA
+- Active tab: white icon. Inactive: grey3
+- Tab bar background: pure black with a thin top border (borderLight)
+- Height: 80px (safe area aware for iPhone notch/home indicator)
+
+---
+
+## SCREENS — DETAILED SPECIFICATIONS
+
+### SCREEN: Splash (index.tsx)
+Shown for 2 seconds on app launch, then auto-navigates to home or auth.
+
+- Pure black background
+- Center: "DRIP." in Cormorant Garamond, 64pt, white
+- The period "." is colored scoreGold
+- Below: "AI-Powered Style Intelligence" in Outfit font, all-caps, letter-spacing 4, grey1, 11pt
+- Animate: fade in from opacity 0 over 800ms, then hold, then fade to next screen
+- Check for stored JWT token: if valid → navigate to (tabs), if not → navigate to (auth)
+
+### SCREEN: Auth — Login / Register
+- Black background
+- "DRIP." logo at top, smaller (32pt)
+- Segmented control or tab toggle: "SIGN IN" | "CREATE ACCOUNT" — underline style, all-caps
+- Text inputs: transparent background, bottom border only (1px white), white text, grey1 placeholder
+- Fields for register: username, email, password
+- Fields for login: email, password
+- Submit button: full width, square edges (borderRadius 0), white border outlined style, white text, all-caps "ENTER"
+- Error messages in grey1, subtle
+- On success: navigate to (tabs) with fade transition
+
+### SCREEN: Camera / Home (tabs/index.tsx)
+
+This is where users spend 90% of their time.
+
+**Top bar:**
+- Left: circular avatar (first letter of username, white text on blackElevated background) + username in Outfit
+- Center: "DRIP." in Cormorant Garamond, 20pt
+- Right: settings gear icon (grey1)
+
+**Main content:**
+- Large viewfinder area taking ~55% of screen height — rounded corners (8px), border 1px borderLight
+- Inside viewfinder: subtle crosshair overlay lines (very faint, white at 10% opacity)
+- Below viewfinder: "RATE MY FIT" button — full width, height 56px, borderRadius 0, white text on black background with white border, all-caps, Outfit weight 500, letter-spacing 3
+- Below button: "or upload from gallery" — tappable text link, grey2, Outfit 13pt
+- Below that: horizontal scroll row of recent scans as small square thumbnails (80x80) with the score overlaid in the bottom-right corner, tier-colored. Tapping any opens the full result.
+
+**Camera behavior:**
+- Tapping "RATE MY FIT" opens expo-camera in a full-screen modal with a capture button
+- Tapping "upload from gallery" opens expo-image-picker
+- After photo is captured/selected: show a preview screen with the photo displayed large and two buttons:
+  - "ANALYZE MY DRIP" — primary action, same outlined white button style
+  - "RETAKE" — text link below, grey2
+- Tapping "ANALYZE" uploads the image to the backend API and navigates to the analyzing screen
+
+### SCREEN: Analyzing (scan/analyzing.tsx)
+
+The suspense builder. This screen shows while the AI processes (3-10 seconds). It must feel premium.
+
+- User's photo displayed large, centered, with a slow subtle scale animation (1.0 → 1.03 over 8 seconds, ease-in-out)
+- Overlaid on the photo: a horizontal scan line (1px, white, 30% opacity) that sweeps from top to bottom repeatedly over 2.5 seconds
+- Below the photo: rotating status text that changes every 2 seconds with a fade transition:
+  - "ANALYZING SILHOUETTE"
+  - "READING COLOR PALETTE"
+  - "DETECTING STYLE DNA"
+  - "EVALUATING PROPORTIONS"
+  - "CHECKING TREND ALIGNMENT"
+  - "CALCULATING YOUR DRIP"
+- Text style: Outfit, all-caps, letter-spacing 4, grey1, 11pt
+- Subtle pulsing dot animation (●) next to the text, opacity oscillating 0.3 → 1.0
+- When API returns: trigger haptic Medium impact, then navigate to result screen
+
+### SCREEN: Result (scan/[id].tsx)
+
+The hero screen. This is what gets screenshotted and posted on TikTok. Every pixel matters.
+
+This is a ScrollView with the following sections stacked vertically:
+
+**Section 1: THE SCORE CARD**
+The most important visual in the entire app.
+
+- Layout: user's photo on the left (~40% width, aspect ratio 3:4, slight vignette overlay darkening edges) | right side has the score display
+- Right side content:
+  - "YOUR DRIP" — Outfit, all-caps, letter-spacing 4, grey2, 10pt
+  - The score number: Cormorant Garamond, 72pt, whitePure, colored by tier
+  - Score counts up from 0.0 to final value over 1.5 seconds using react-native-reanimated, with a single glow-pulse in the tier color at completion
+  - Tier label below score: "ELITE" / "FIRE" / "SOLID" / "NEEDS WORK" — Outfit, all-caps, letter-spacing 3, same tier color, 12pt
+  - Style archetype: "Old Money Casual" — Outfit weight 300, grey1, 14pt
+  - Vibe tags as small pill badges: border 1px grey3, borderRadius 0 (square pills), grey1 text, 10pt, all-caps — e.g., "EFFORTLESS" "REFINED" "UNDERSTATED"
+- This entire section has a subtle border in the score's tier color (1px, 20% opacity)
+- SHARE button: small share icon in the top-right corner of this section
+
+**Section 2: CATEGORY BREAKDOWN**
+- Section label: "BREAKDOWN" — Outfit, all-caps, letter-spacing 4, grey2
+- 5 category rows, each containing:
+  - Category name left-aligned: "FIT" / "COLOR" / "COHERENCE" / "TREND" / "SIGNATURE" — Outfit, all-caps, 11pt, grey1
+  - Score right-aligned: Cormorant Garamond, 24pt, tier-colored for that individual score
+  - Between them: thin horizontal progress bar (height 2px), background grey3, fill colored by that score's tier, animates from 0 to final width over 0.8s
+  - Below each bar: the AI's specific detail text — Outfit weight 300, grey1, 13pt, lineHeight 20
+- Stagger each row's animation by 100ms
+
+**Section 3: STRENGTHS & UPGRADES**
+- Two cards side by side (horizontal):
+  - Left card "STRONGEST": subtle top border in green (up color), blackElevated background, contains best_element text
+  - Right card "WEAKEST": subtle top border in scoreGold, blackElevated background, contains weakest_element text
+- Both cards: Outfit weight 300, grey1, 13pt, padding 16
+
+**Section 4: OCCASION MATCH**
+- Section label: "WHERE TO WEAR IT"
+- Horizontal row of 5 circular indicators:
+  - Small icons above each: 👟 Casual, 🌙 Date, 💼 Work, 🎩 Formal, 🔥 Street
+  - Each is a circular progress ring (react-native-svg), filled proportionally, stroke color = grey1
+  - Score in the center of each ring: Cormorant Garamond, 16pt
+  - Label below: Outfit, all-caps, 9pt, grey2
+
+**Section 5: LEVEL UP — UPGRADE RECOMMENDATIONS**
+- Section label: "LEVEL UP YOUR DRIP"
+- Vertical list of upgrade cards, each containing:
+  - "SWAP" label + what to replace — Outfit, grey2 label, white text
+  - "WITH" label + what to get — Outfit, grey2 label, white text
+  - Predicted score boost: "+0.7" — in green (up color), Cormorant Garamond, 20pt
+  - Price range pill badge
+  - "SHOP" button — small, outlined, square, all-caps — opens external link to Google Shopping: `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(search_query)}`
+  - Card has a left border (2px) in scoreGold to signal premium advice
+
+**Section 6: SIMILAR DRIP — INSPIRATION GRID**
+- Section label: "SIMILAR DRIP"
+- 2-column masonry grid of similar outfit images
+- Each image: aspect ratio varies (Pinterest-style), borderRadius 2, border 1px borderLight
+- Images sourced from the similar_style_search_queries (see backend spec)
+- If no images available: show the search queries as tappable pill tags that open Google Images/Pinterest
+- Tapping an image opens it in a lightbox/modal view
+
+**Section 7: STYLE TWIN — CELEBRITY MATCH**
+- Section label: "YOUR STYLE TWIN"
+- Celebrity name: Cormorant Garamond, 28pt, white
+- Match percentage in a small circular badge, tier-colored
+- 1-line description: Outfit weight 300, grey1
+
+**Section 8: ACTION BAR (sticky bottom, above tab bar)**
+- Two buttons side by side:
+  - "SCAN AGAIN" — left, outlined style
+  - "SHARE" — right, white filled, black text
+- Both: square edges, all-caps, Outfit weight 500, letter-spacing 2, height 48px
+
+### SHARE CARD GENERATION
+
+When user taps "SHARE":
+
+1. Use **react-native-view-shot** to capture a pre-built share card component as an image
+2. The share card component (rendered off-screen or in a modal):
+   - Dimensions: 1080x1350 (Instagram portrait)
+   - Pure black background
+   - User's photo top half, cropped to 3:4 with vignette
+   - Bottom half:
+     - "DRIP." logo, small, top-left
+     - Score in massive Cormorant Garamond, tier-colored
+     - Tier label
+     - Style archetype
+     - Vibe tags
+     - 5 category scores as a compact row of numbers
+     - "drip.app" watermark at bottom, grey3
+3. After capture: use **expo-sharing** to open the native share sheet
+4. Trigger haptic success feedback
+5. Brief white flash animation (opacity 0 → 0.08 → 0, 200ms) like a camera shutter on the result card before sharing
+
+### SCREEN: Archive (tabs/archive.tsx)
+
+- Top: summary stats in a horizontal row of 3 metric cards:
+  - "TOTAL FITS" — count — Cormorant Garamond number, Outfit label
+  - "AVG SCORE" — number with 1 decimal — tier-colored
+  - "BEST DRIP" — highest score — tier-colored
+- Below: vertical FlatList of past scans:
+  - Each row: square thumbnail (60x60) | title (archetype) + date | score (tier-colored, right-aligned)
+  - Sort toggle at top: "RECENT" | "TOP RATED" — underline tab selector
+  - Tapping any row navigates to full result: scan/[id]
+- Empty state (0 scans): "NO DRIP YET" heading, "Take your first fit pic to start building your style archive." subtext, "SCAN NOW" button
+
+### SCREEN: Style DNA (tabs/dna.tsx)
+
+**Locked state (fewer than 5 scans):**
+- "STYLE DNA" heading
+- Progress indicator: "Scan X more outfits to unlock your Style DNA"
+- Visual: 5 empty circles in a row, filled circles for completed scans, empty for remaining
+- Brief explanation of what Style DNA is
+
+**Unlocked state (5+ scans):**
+- "YOUR STYLE DNA" — Cormorant Garamond, 32pt
+- **Dominant Archetype:** large text, e.g., "73% Old Money Casual" — Cormorant Garamond, tier-colored
+- **Style Radar Chart:** pentagon SVG chart (react-native-svg) showing average scores across the 5 categories, filled area in scoreGold at 15% opacity, stroke in scoreGold
+- Animate the chart drawing on screen load
+- **Your Palette:** row of 6 color circles showing most-worn colors extracted from scan history
+- **Score Trend:** simple line graph showing score over time (last 10-20 scans), drawn with react-native-svg Path
+- **Best Fit Ever:** card showing highest-scored outfit thumbnail + score
+- **Monthly Report:** if 10+ scans exist, generate a "DRIP REPORT" shareable card:
+  - Total outfits rated, average score, most-worn style, best outfit, top colors
+  - Shareable via the same view-shot + sharing mechanism
+
+### SCREEN: Settings (settings.tsx)
+- Profile info (username, email)
+- "STYLE PREFERENCES" — optional tags (casual, streetwear, formal, etc.)
+- "DRIP. PRO" — premium upgrade link
+- "ABOUT" — app version, credits
+- "SIGN OUT" — red text
+- "DELETE ACCOUNT" — grey text at bottom
+
+### SCREEN: Premium Upgrade (premium.tsx)
+- Presented as a modal (slides up from bottom)
+- Black background
+- "UNLOCK YOUR FULL DRIP" — Cormorant Garamond, 28pt
+- Feature comparison: FREE vs PRO in two columns
+- Free: 3 scans/day, basic breakdown, limited history
+- Pro: unlimited scans, full upgrades, similar outfits, celebrity match, Style DNA, no watermark on shares
+- "$6.99/mo" — Cormorant Garamond, 36pt, scoreGold
+- "START FREE TRIAL" — full width button, square, outlined in scoreGold, gold text
+- "NOT NOW" — grey text link below
+- This should feel like a luxury upsell, not a punishment
+
+---
+
+## BACKEND API SPECIFICATION
+
+### Endpoints
+
+```
+POST   /api/auth/register             — { email, username, password } → { token, user }
+POST   /api/auth/login                — { email, password } → { token, user }
+GET    /api/auth/me                   — (Bearer token) → { user }
+
+POST   /api/scan                      — (multipart: image file + Bearer token) → { scan result }
+GET    /api/scans                     — (Bearer token, ?sort=recent|score) → [scan summaries]
+GET    /api/scans/:id                 — (Bearer token) → { full scan result }
+
+GET    /api/style-dna                 — (Bearer token) → { style DNA profile }
+
+GET    /api/similar/:scanId           — → [similar outfit images]
+```
+
+### POST /api/scan — Core AI Analysis
+
+1. Receive uploaded image via multer
+2. Compress with sharp (max 1200px longest edge, 80% quality JPEG)
+3. Convert to base64
+4. Send to OpenAI GPT-5.4 with this system prompt:
+
+```
+You are DRIP., the world's most sophisticated AI fashion analyst. You combine the eye of a Vogue editor, the precision of a stylist, and the cultural awareness of a trend forecaster.
+
+Analyze this outfit photo. Be specific, opinionated, and constructive — never generic. Reference actual fashion concepts, color theory, and current 2026 trends.
+
+Return ONLY valid JSON — no markdown, no backticks, no preamble:
+
+{
+  "overall_score": 8.4,
+  "scores": {
+    "fit": { "score": 9, "detail": "Specific observation about garment fit, proportions, silhouette" },
+    "color": { "score": 7, "detail": "Color palette harmony, contrast, skin tone compatibility" },
+    "style_coherence": { "score": 8, "detail": "How well pieces work together as a unified look" },
+    "trend_alignment": { "score": 9, "detail": "How current the outfit feels in 2026" },
+    "signature_factor": { "score": 7, "detail": "Does this outfit have personality? Memorable or forgettable?" }
+  },
+  "style_archetype": "Old Money Casual",
+  "archetype_description": "1-2 sentence archetype description",
+  "vibe_tags": ["effortless", "refined", "understated"],
+  "best_element": "The oversized blazer creates a strong shoulder line",
+  "weakest_element": "Brown shoes clash with the cool-toned palette",
+  "occasion_match": { "casual": 9, "date": 7, "work": 8, "formal": 5, "street": 6 },
+  "upgrades": [
+    {
+      "swap": "Brown leather shoes",
+      "with": "White minimal sneakers or black chelsea boots",
+      "score_increase": 0.7,
+      "search_query": "white minimal leather sneakers",
+      "price_range": "$80-$150"
+    },
+    {
+      "swap": "No accessories",
+      "with": "Silver minimal watch or thin chain necklace",
+      "score_increase": 0.4,
+      "search_query": "minimal silver watch men",
+      "price_range": "$40-$120"
+    }
+  ],
+  "similar_queries": [
+    "old money casual outfit editorial",
+    "blazer relaxed trousers 2026",
+    "quiet luxury menswear"
+  ],
+  "color_palette": ["#2C3E50", "#ECF0F1", "#8B4513"],
+  "season": "fall/winter",
+  "celebrity_match": {
+    "name": "Jacob Elordi",
+    "match_percent": 78,
+    "why": "Shares the tall, relaxed tailoring sensibility"
+  },
+  "gender": "male"
+}
+
+RULES:
+- Overall score = weighted average: fit 25%, color 20%, coherence 25%, trend 15%, signature 15%
+- Scores 9-10 are RARE. Most outfits are 5-8. Do not inflate.
+- If the image is not a person wearing clothes, return: {"error": "no_outfit_detected", "message": "I need a photo of you wearing an outfit to rate your drip."}
+- Always provide 2-3 upgrade suggestions with shoppable search queries.
+- Detect gender from outfit to tailor advice. Use neutral language if ambiguous.
+```
+
+5. Parse the JSON response
+6. Store in SQLite scans table
+7. Update user stats (total_scans, highest_score, avg_score)
+8. Return the full result to the client
+
+### FALLBACK SYSTEM — CRITICAL
+
+If OpenAI API fails, times out (>15s), or returns invalid JSON:
+- Return one of 6 pre-built realistic fallback results (stored in code, not DB)
+- Randomly select one and slightly vary scores (±0.3 randomization)
+- This ensures the demo NEVER breaks on stage
+- Fallback results should cover: streetwear (male), old money (male), minimalist (female), streetwear (female), business casual (mixed), athleisure (mixed)
+
+---
+
+## DATABASE SCHEMA
+
+```sql
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT UNIQUE NOT NULL,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  is_premium BOOLEAN DEFAULT FALSE,
+  total_scans INTEGER DEFAULT 0,
+  highest_score REAL DEFAULT 0,
+  avg_score REAL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE scans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER REFERENCES users(id),
+  image_path TEXT NOT NULL,
+  overall_score REAL NOT NULL,
+  fit_score REAL,
+  color_score REAL,
+  coherence_score REAL,
+  trend_score REAL,
+  signature_score REAL,
+  style_archetype TEXT,
+  archetype_description TEXT,
+  vibe_tags TEXT,
+  best_element TEXT,
+  weakest_element TEXT,
+  occasion_match TEXT,
+  upgrades TEXT,
+  similar_queries TEXT,
+  color_palette TEXT,
+  season TEXT,
+  celebrity_match TEXT,
+  gender TEXT,
+  full_analysis TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE curated_outfits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  image_url TEXT NOT NULL,
+  style_archetype TEXT NOT NULL,
+  gender TEXT,
+  season TEXT,
+  tags TEXT
+);
+```
+
+Seed `curated_outfits` with 100+ outfit inspiration image URLs organized by archetype (old money, streetwear, minimalist, athleisure, formal, etc.) for the Similar Drip section.
+
+---
+
+## DEMO MODE
+
+Activated by tapping the "DRIP." logo 5 times on the home screen.
+
+When active:
+- All premium features unlocked
+- Scans always return impressive results (8.0+ scores)
+- Uses enhanced fallback data if API is slow (guaranteed fast response)
+- Small "DEMO" pill badge in top corner (subtle, grey2)
+- Disables the 3-scan daily limit
+
+This ensures the competition demo is flawless regardless of network or API conditions.
+
+---
+
+## ANIMATION SPECIFICATIONS (react-native-reanimated)
+
+### Score Counter
+```
+withTiming: 0.0 → final score over 1500ms
+Easing: Easing.out(Easing.exp) — fast ramp then smooth deceleration
+At completion: withSequence(withTiming(1.08, 200ms), withTiming(1.0, 300ms)) scale pulse
+Glow opacity: withSequence(withTiming(0.4, 200ms), withTiming(0, 600ms))
+```
+
+### Category Progress Bars
+```
+Each bar: withTiming(0% → final%, 800ms, Easing.out)
+Stagger: withDelay(index * 100)
+```
+
+### Scanning Screen
+```
+Scan line: withRepeat(withTiming(0 → screenHeight, 2500ms), -1)
+Photo scale: withTiming(1.0 → 1.03, 8000ms, Easing.inOut)
+Status text: withTiming opacity 1 → 0 → 1 every 2000ms
+```
+
+### Tab Transitions
+```
+Entering: FadeIn.duration(200)
+Exiting: FadeOut.duration(150)
+```
+
+### Button Press
+```
+onPressIn: withTiming(scale 0.97, 80ms)
+onPressOut: withTiming(scale 1.0, 120ms)
+```
+
+---
+
+## SIMILAR OUTFITS IMPLEMENTATION
+
+For the "SIMILAR DRIP" grid on each result:
+
+**Primary method:** Use the AI-generated `similar_queries` to search for images. Options:
+- Google Custom Search JSON API (if API key available)
+- Bing Image Search API
+- Unsplash API (search for fashion/outfit photos)
+- Pre-seeded curated_outfits table matched by style_archetype + gender
+
+**Fallback (always implement):** Match against the curated_outfits table by `style_archetype` and `gender`. Return 4-6 matching images. This must always work even without external image APIs.
+
+---
+
+## CRITICAL BUILD NOTES FOR REPLIT
+
+1. **Select "Mobile app" as the app type** in Replit when creating the project
+2. The project will auto-scaffold with Expo + React Native
+3. Install additional dependencies: `expo-camera`, `expo-image-picker`, `expo-haptics`, `expo-sharing`, `expo-media-library`, `expo-font`, `expo-linear-gradient`, `react-native-reanimated`, `react-native-svg`, `react-native-view-shot`
+4. For the backend API: either create a second Replit (Node.js) or use Expo's built-in API routes (`+api.ts` files in the app directory)
+5. Preview on phone: scan the QR code shown in the Replit workspace using Expo Go app
+6. All native features (camera, haptics, sharing) will only work in Expo Go on a real device, NOT in the web preview
+
+---
+
+## FINAL CHECKLIST
+
+### Core Features
+- [ ] Splash screen with DRIP. logo + gold period animation
+- [ ] Auth flow (register/login with JWT)
+- [ ] Camera capture via expo-camera
+- [ ] Gallery upload via expo-image-picker
+- [ ] Photo preview + "ANALYZE MY DRIP" confirmation
+- [ ] Scanning animation screen (scan line + status text + photo zoom)
+- [ ] GPT-5.4 Vision API integration for outfit analysis
+- [ ] Fallback results system (6 pre-built results)
+- [ ] Full result screen with all 8 sections
+- [ ] Score counting animation with tier colors + haptic
+- [ ] Category breakdown with animated progress bars
+- [ ] Strengths & weaknesses cards
+- [ ] Occasion match circular indicators
+- [ ] Upgrade recommendations with SHOP links (Google Shopping)
+- [ ] Similar outfit inspiration grid
+- [ ] Celebrity style match
+- [ ] Share card generation (react-native-view-shot)
+- [ ] Native share sheet (expo-sharing)
+- [ ] Scan history (archive tab) with stats + sort
+- [ ] Style DNA page (locked until 5 scans, radar chart, trend line)
+- [ ] Settings page
+- [ ] Premium paywall modal
+- [ ] Demo mode (5x logo tap)
+
+### Design
+- [ ] Cormorant Garamond + Outfit fonts loaded
+- [ ] Full Editorial Noir color palette
+- [ ] Sharp edges everywhere (0-2px border radius)
+- [ ] ALL-CAPS labels with letter-spacing
+- [ ] Score tier color system (gold/silver/bronze/steel)
+- [ ] Dark shimmer skeleton loading states
+- [ ] Haptic feedback on key interactions
+- [ ] No grey backgrounds — pure black only
+- [ ] Warm off-white text (#F5F5F0), never pure white for body text
+
+### Backend
+- [ ] Express API server with all endpoints
+- [ ] SQLite database with all tables
+- [ ] Image upload + compression pipeline
+- [ ] GPT-5.4 integration with structured JSON prompt
+- [ ] JWT authentication
+- [ ] Curated outfits seeded in database
+- [ ] User stats auto-updating on each scan
+
+---
+
+## THE NORTH STAR
+
+Would this screenshot look at home on a Vogue or GQ Instagram story?
+
+This is not a tech product about fashion. This is a fashion product that uses tech. Design accordingly.
+
+Build it like a $10M startup. Ship it like it launches tomorrow. Because it does.
