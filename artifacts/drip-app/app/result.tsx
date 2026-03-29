@@ -357,13 +357,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   photoContainer: {
-    height: 200,
-    marginBottom: 20,
+    height: 360,
+    marginBottom: 24,
     overflow: 'hidden',
   },
   photo: {
     width: '100%',
     height: '100%',
+    borderRadius: 0,
   },
   scoreCard: {
     borderWidth: 1,

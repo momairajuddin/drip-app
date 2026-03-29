@@ -191,17 +191,25 @@ function AnimatedRadar({ categories }: { categories: { key: string; value: numbe
 
 export default function StyleDnaScreen() {
   const insets = useSafeAreaInsets();
-  const { data, isLoading, error: queryError } = useGetStyleDna();
+  const { data, isLoading, error: queryError } = useGetStyleDna({
+    query: {
+      retry: (failureCount, error) => {
+        const errAny = error as { status?: number };
+        if (errAny.status === 403) return false;
+        return failureCount < 3;
+      },
+    },
+  });
   const { isDemo } = useDemo();
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
 
   const lockedPayload = React.useMemo<StyleDnaLocked | null>(() => {
     if (!queryError) return null;
-    const errAny = queryError as { status?: number; response?: { status?: number; data?: StyleDnaLocked }; payload?: StyleDnaLocked };
-    const is403 = errAny.status === 403 || errAny.response?.status === 403;
+    const errAny = queryError as { status?: number; data?: StyleDnaLocked };
+    const is403 = errAny.status === 403;
     if (!is403) return null;
     try {
-      const body = errAny.payload ?? errAny.response?.data;
+      const body = errAny.data;
       if (body && typeof body === 'object' && 'scansNeeded' in body) {
         return body as StyleDnaLocked;
       }

@@ -8,6 +8,7 @@ import {
   Platform,
   ActivityIndicator,
   Image,
+  Dimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +21,10 @@ import { getImageUrl } from '@/lib/api';
 
 type SortMode = 'recent' | 'score';
 
+const NUM_COLUMNS = 2;
+const GRID_GAP = 3;
+const SCREEN_PADDING = 3;
+
 export default function ArchiveScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -28,6 +33,8 @@ export default function ArchiveScreen() {
   const { data: user } = useGetMe();
 
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
+  const screenWidth = Dimensions.get('window').width;
+  const tileSize = (screenWidth - SCREEN_PADDING * 2 - GRID_GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
 
   const scanList = (Array.isArray(scans) ? scans : []) as ScanSummary[];
   const userData = user as UserProfile | undefined;
@@ -43,31 +50,37 @@ export default function ArchiveScreen() {
   const avgScore = userData?.avgScore ?? 0;
   const bestDrip = userData?.highestScore ?? 0;
 
-  const renderItem = ({ item }: { item: ScanSummary }) => {
+  const renderItem = ({ item, index }: { item: ScanSummary; index: number }) => {
     const tierColor = getTierColor(item.overallScore);
-    const date = new Date(item.createdAt);
-    const dateStr = `${date.getMonth() + 1}/${date.getDate()}`;
     const imgUrl = item.imagePath ? getImageUrl(item.imagePath) : null;
+    const isLeft = index % NUM_COLUMNS === 0;
 
     return (
       <TouchableOpacity
-        style={styles.scanCard}
+        style={[
+          styles.gridTile,
+          {
+            width: tileSize,
+            height: tileSize * 1.3,
+            marginLeft: isLeft ? 0 : GRID_GAP,
+            marginBottom: GRID_GAP,
+          },
+        ]}
         onPress={() => router.push({ pathname: '/result', params: { scanId: String(item.id) } })}
-        activeOpacity={0.7}
+        activeOpacity={0.8}
       >
-        <View style={styles.scanThumb}>
-          {imgUrl ? (
-            <Image source={{ uri: imgUrl }} style={styles.scanThumbImage} resizeMode="cover" />
-          ) : (
-            <Feather name="image" size={18} color={Colors.textMuted} />
-          )}
-        </View>
-        <View style={styles.scanInfo}>
-          <Text style={styles.scanArchetype}>{item.styleArchetype}</Text>
-          <Text style={styles.scanDate}>{dateStr}</Text>
-        </View>
-        <View style={[styles.scoreBadge, { borderColor: tierColor }]}>
-          <Text style={[styles.scoreBadgeText, { color: tierColor }]}>{item.overallScore}</Text>
+        {imgUrl ? (
+          <Image source={{ uri: imgUrl }} style={styles.tileImage} resizeMode="cover" />
+        ) : (
+          <View style={styles.tilePlaceholder}>
+            <Feather name="image" size={24} color={Colors.textMuted} />
+          </View>
+        )}
+        <View style={styles.tileOverlay}>
+          <View style={[styles.tileScoreBadge, { borderColor: tierColor }]}>
+            <Text style={[styles.tileScore, { color: tierColor }]}>{item.overallScore}</Text>
+          </View>
+          <Text style={styles.tileArchetype} numberOfLines={1}>{item.styleArchetype}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -116,8 +129,8 @@ export default function ArchiveScreen() {
           data={scanList}
           renderItem={renderItem}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={styles.list}
-          scrollEnabled={scanList.length > 0}
+          numColumns={NUM_COLUMNS}
+          contentContainerStyle={styles.grid}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -159,7 +172,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     borderWidth: 1,
     borderColor: Colors.border,
-    marginBottom: 20,
+    marginBottom: 16,
   },
   statItem: {
     flex: 1,
@@ -211,52 +224,49 @@ const styles = StyleSheet.create({
     color: Colors.white,
     letterSpacing: 3,
   },
-  list: {
-    paddingHorizontal: 20,
+  grid: {
+    paddingHorizontal: SCREEN_PADDING,
     paddingBottom: 100,
   },
-  scanCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: Colors.border,
-  },
-  scanThumb: {
-    width: 48,
-    height: 48,
+  gridTile: {
+    overflow: 'hidden',
     backgroundColor: Colors.darkGray,
+  },
+  tileImage: {
+    width: '100%',
+    height: '100%',
+  },
+  tilePlaceholder: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 14,
-    overflow: 'hidden',
   },
-  scanThumbImage: {
-    width: 48,
-    height: 48,
+  tileOverlay: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
-  scanInfo: {
-    flex: 1,
+  tileScoreBadge: {
+    borderWidth: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
   },
-  scanArchetype: {
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 13,
+  tileScore: {
+    fontFamily: 'Syne_700Bold',
+    fontSize: 14,
+  },
+  tileArchetype: {
+    fontFamily: 'Outfit_500Medium',
+    fontSize: 10,
     color: Colors.white,
     letterSpacing: 1,
-  },
-  scanDate: {
-    fontFamily: 'Outfit_400Regular',
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 2,
-  },
-  scoreBadge: {
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  scoreBadgeText: {
-    fontFamily: 'Syne_700Bold',
-    fontSize: 16,
+    flex: 1,
   },
 });
