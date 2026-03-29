@@ -13,6 +13,10 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface SuccessResponse {
+  success: boolean;
+}
+
 export interface RegisterBody {
   email: string;
   /** @minLength 3 */

@@ -27,5 +27,6 @@ export * from "./styleDnaLocked";
 export * from "./styleDnaResponse";
 export * from "./styleDnaResponseAvgScores";
 export * from "./styleDnaResponseScoreTrendItem";
+export * from "./successResponse";
 export * from "./upgrade";
 export * from "./userProfile";

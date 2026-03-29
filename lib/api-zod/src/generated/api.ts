@@ -181,6 +181,17 @@ export const GetScanResponse = zod.object({
 });
 
 /**
+ * @summary Delete a scan
+ */
+export const DeleteScanParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteScanResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
  * @summary Get style DNA profile
  */
 export const GetStyleDnaResponse = zod.object({

@@ -59,6 +59,8 @@ All routes are prefixed with `/api`:
 ### Scan
 - `POST /scan` — Upload outfit image (multipart form `image` field) → AI analysis with overall score, breakdown scores, style archetype, upgrade recommendations, celebrity match (requires auth)
 - `GET /scans` — Get scan history for current user (requires auth)
+- `GET /scans/:id` — Get full scan result by ID (requires auth, ownership check)
+- `DELETE /scans/:id` — Delete a scan and its image file (requires auth, ownership check)
 
 ### Style DNA
 - `GET /style-dna` — Get style profile (unlocked after 5 scans, aggregates archetype distribution, avg scores, style traits) (requires auth)

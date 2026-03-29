@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,12 +9,20 @@ import {
   ActivityIndicator,
   Image,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useListScans, useGetMe } from '@workspace/api-client-react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  useListScans,
+  useGetMe,
+  useDeleteScan,
+  getListScansQueryKey,
+  getGetMeQueryKey,
+} from '@workspace/api-client-react';
 import type { ScanSummary, UserProfile } from '@workspace/api-client-react';
 import { Colors, getTierColor } from '@/constants/colors';
 import { getImageUrl } from '@/lib/api';
@@ -28,9 +36,11 @@ const SCREEN_PADDING = 3;
 export default function ArchiveScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [sort, setSort] = useState<SortMode>('recent');
   const { data: scans, isLoading } = useListScans({ sort });
   const { data: user } = useGetMe();
+  const { mutate: deleteScan } = useDeleteScan();
 
   const webTopPadding = Platform.OS === 'web' ? 67 : 0;
   const screenWidth = Dimensions.get('window').width;
@@ -45,6 +55,35 @@ export default function ArchiveScreen() {
     }
     setSort((s) => (s === 'recent' ? 'score' : 'recent'));
   };
+
+  const handleDeleteScan = useCallback((scanId: number) => {
+    if (Platform.OS !== 'web') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+    }
+
+    Alert.alert(
+      'DELETE SCAN',
+      'This will permanently remove this scan from your archive.',
+      [
+        { text: 'CANCEL', style: 'cancel' },
+        {
+          text: 'DELETE',
+          style: 'destructive',
+          onPress: () => {
+            deleteScan(
+              { id: scanId },
+              {
+                onSuccess: () => {
+                  queryClient.invalidateQueries({ queryKey: getListScansQueryKey() });
+                  queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
+                },
+              },
+            );
+          },
+        },
+      ],
+    );
+  }, [deleteScan, queryClient]);
 
   const totalFits = userData?.totalScans ?? scanList.length;
   const avgScore = userData?.avgScore ?? 0;
@@ -67,6 +106,8 @@ export default function ArchiveScreen() {
           },
         ]}
         onPress={() => router.push({ pathname: '/result', params: { scanId: String(item.id) } })}
+        onLongPress={() => handleDeleteScan(item.id)}
+        delayLongPress={500}
         activeOpacity={0.8}
       >
         {imgUrl ? (

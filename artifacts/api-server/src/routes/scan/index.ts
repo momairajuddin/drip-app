@@ -296,4 +296,37 @@ router.get("/scans/:id", authMiddleware, async (req: AuthRequest, res): Promise<
   });
 });
 
+router.delete("/scans/:id", authMiddleware, async (req: AuthRequest, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const scanId = parseInt(raw, 10);
+  if (isNaN(scanId)) {
+    res.status(400).json({ error: "Invalid scan ID" });
+    return;
+  }
+
+  const [scan] = await db.select({ id: scansTable.id, userId: scansTable.userId, imagePath: scansTable.imagePath })
+    .from(scansTable)
+    .where(eq(scansTable.id, scanId))
+    .limit(1);
+
+  if (!scan) {
+    res.status(404).json({ error: "Scan not found" });
+    return;
+  }
+
+  if (scan.userId !== req.userId) {
+    res.status(403).json({ error: "Not authorized" });
+    return;
+  }
+
+  await db.delete(scansTable).where(eq(scansTable.id, scanId));
+
+  if (scan.imagePath) {
+    const filePath = path.resolve(UPLOADS_DIR, scan.imagePath);
+    fs.unlink(filePath, () => {});
+  }
+
+  res.json({ success: true });
+});
+
 export default router;

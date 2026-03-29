@@ -30,6 +30,7 @@ import type {
   SocialLoginBody,
   StyleDnaLocked,
   StyleDnaResponse,
+  SuccessResponse,
   UserProfile,
 } from "./api.schemas";
 
@@ -697,6 +698,90 @@ export function useGetScan<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Delete a scan
+ */
+export const getDeleteScanUrl = (id: number) => {
+  return `/api/scans/${id}`;
+};
+
+export const deleteScan = async (
+  id: number,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getDeleteScanUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteScanMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteScan>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteScan>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteScan"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteScan>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteScan(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteScanMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteScan>>
+>;
+
+export type DeleteScanMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete a scan
+ */
+export const useDeleteScan = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteScan>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteScan>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteScanMutationOptions(options));
+};
 
 /**
  * @summary Get style DNA profile
