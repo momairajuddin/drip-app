@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
+import { useRouter, useSegments } from 'expo-router';
 import { setAuthTokenGetter } from '@workspace/api-client-react';
 
 interface AuthContextType {
@@ -42,6 +43,25 @@ async function removeStoredToken(): Promise<void> {
   await SecureStore.deleteItemAsync(TOKEN_KEY);
 }
 
+function useProtectedRoute(token: string | null, isLoading: boolean) {
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    const firstSegment = segments[0] as string | undefined;
+    const inAuthGroup = firstSegment === '(auth)';
+    const atRoot = !firstSegment || firstSegment === 'index';
+
+    if (!token && !inAuthGroup && !atRoot) {
+      router.replace('/(auth)/login');
+    } else if (token && (inAuthGroup || atRoot)) {
+      router.replace('/(tabs)');
+    }
+  }, [token, isLoading, segments]);
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -56,6 +76,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setAuthTokenGetter(() => token);
   }, [token]);
+
+  useProtectedRoute(token, isLoading);
 
   const login = useCallback(async (newToken: string) => {
     await setStoredToken(newToken);

@@ -117,11 +117,10 @@ export default function AnalyzingScreen() {
           const blob = await response.blob();
           formData.append('image', blob, 'outfit.jpg');
         } else {
-          formData.append('image', {
-            uri: imageUri,
-            type: 'image/jpeg',
-            name: 'outfit.jpg',
-          } as unknown as Blob);
+          // React Native's FormData.append() accepts {uri,type,name} objects at runtime
+          // but TypeScript's DOM FormData types only allow string|Blob
+          // @ts-expect-error -- React Native FormData file object
+          formData.append('image', { uri: imageUri, type: 'image/jpeg', name: 'outfit.jpg' });
         }
 
         const res = await fetch(`${baseUrl}/api/scan`, {

@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import Animated, {
+  useSharedValue,
+  withTiming,
+  Easing,
+  runOnJS,
+  useAnimatedReaction,
+} from 'react-native-reanimated';
 import { Colors, getTierColor, getTierLabel } from '@/constants/colors';
 
 interface ScoreDisplayProps {
@@ -9,34 +16,33 @@ interface ScoreDisplayProps {
 }
 
 export function ScoreDisplay({ score, size = 'large', animated = true }: ScoreDisplayProps) {
-  const [displayScore, setDisplayScore] = useState(animated ? 0 : score);
   const tierColor = getTierColor(score);
   const tierLabel = getTierLabel(score);
   const isLarge = size === 'large';
+  const [displayScore, setDisplayScore] = useState(animated ? 0 : score);
+
+  const animatedScore = useSharedValue(animated ? 0 : score);
+
+  const updateDisplay = (val: number) => {
+    setDisplayScore(Number(val.toFixed(1)));
+  };
+
+  useAnimatedReaction(
+    () => animatedScore.value,
+    (current) => {
+      runOnJS(updateDisplay)(current);
+    }
+  );
 
   useEffect(() => {
-    if (!animated) {
-      setDisplayScore(score);
-      return;
+    if (animated) {
+      animatedScore.value = withTiming(score, {
+        duration: 1500,
+        easing: Easing.out(Easing.cubic),
+      });
+    } else {
+      animatedScore.value = score;
     }
-
-    let frame: ReturnType<typeof requestAnimationFrame>;
-    const startTime = Date.now();
-    const duration = 1500;
-
-    const animate = () => {
-      const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplayScore(Number((eased * score).toFixed(1)));
-
-      if (progress < 1) {
-        frame = requestAnimationFrame(animate);
-      }
-    };
-
-    frame = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(frame);
   }, [score, animated]);
 
   return (
