@@ -230,6 +230,8 @@ paths:
       operationId: getSimilarOutfits
       tags: [style]
       summary: Get similar outfits
+      security:
+        - bearerAuth: []
       parameters:
         - name: scanId
           in: path

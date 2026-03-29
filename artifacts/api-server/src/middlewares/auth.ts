@@ -1,10 +1,16 @@
 import { type Request, type Response, type NextFunction } from "express";
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_SECRET;
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET environment variable is required");
-}
+const JWT_SECRET = process.env.JWT_SECRET || (
+  process.env.NODE_ENV === "development"
+    ? (() => {
+        const generated = crypto.randomBytes(32).toString("hex");
+        console.warn("WARNING: JWT_SECRET not set — using auto-generated secret (dev only, tokens will not persist across restarts)");
+        return generated;
+      })()
+    : (() => { throw new Error("JWT_SECRET environment variable is required in production"); })()
+);
 
 export interface AuthRequest extends Request {
   userId?: number;
