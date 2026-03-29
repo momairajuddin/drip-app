@@ -497,12 +497,13 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   similarImageCard: {
-    width: '48%',
+    flexBasis: '47%',
+    flexGrow: 0,
+    flexShrink: 0,
     borderWidth: 1,
     borderColor: Colors.border,
-  } as any,
+  },
   similarImage: {
-    width: '100%',
     height: 180,
   },
   similarImageLabel: {
