@@ -64,9 +64,11 @@ export default function SettingsScreen() {
           onPress: async () => {
             try {
               await deleteAccount();
-            } catch {}
-            await logout();
-            router.replace('/');
+              await logout();
+              router.replace('/');
+            } catch {
+              Alert.alert('Error', 'Failed to delete account. Please try again.');
+            }
           },
         },
       ]

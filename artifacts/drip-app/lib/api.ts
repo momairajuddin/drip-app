@@ -51,8 +51,11 @@ export async function uploadScan(imageUri: string): Promise<{ id: number }> {
 }
 
 export async function deleteAccount(): Promise<void> {
-  await fetch(`${getBaseUrl()}/api/auth/me`, {
+  const res = await fetch(`${getBaseUrl()}/api/auth/me`, {
     method: 'DELETE',
     headers: getHeaders(),
   });
+  if (!res.ok) {
+    throw new Error('Failed to delete account');
+  }
 }
