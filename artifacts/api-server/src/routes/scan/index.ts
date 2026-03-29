@@ -54,6 +54,7 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
         model: "gpt-5.2",
         max_completion_tokens: 4096,
         stream: false,
+        response_format: { type: "json_object" },
         messages: [
           { role: "system", content: FASHION_ANALYSIS_PROMPT },
           {
