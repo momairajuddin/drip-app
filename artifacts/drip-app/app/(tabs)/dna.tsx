@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -9,19 +9,11 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
-import Svg, { Polygon, Circle, Line, Polyline } from 'react-native-svg';
-import Animated, {
-  useSharedValue,
-  useAnimatedProps,
-  withTiming,
-  Easing,
-} from 'react-native-reanimated';
+import Svg, { Polygon, Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 import { useGetStyleDna, getGetStyleDnaQueryKey } from '@workspace/api-client-react';
 import type { StyleDnaResponse, StyleDnaLocked } from '@workspace/api-client-react';
 import { Colors, getTierColor } from '@/constants/colors';
 import { useDemo } from '@/context/DemoContext';
-
-const AnimatedPolygon = Animated.createAnimatedComponent(Polygon);
 
 const DEMO_DNA: StyleDnaResponse = {
   unlocked: true,
@@ -50,36 +42,55 @@ function ScoreTrendChart({ data }: { data: { scanId: number; score: number; date
   if (data.length < 2) return null;
 
   const width = 300;
-  const height = 120;
-  const paddingX = 20;
-  const paddingY = 15;
-  const chartW = width - paddingX * 2;
-  const chartH = height - paddingY * 2;
+  const height = 150;
+  const paddingLeft = 32;
+  const paddingRight = 16;
+  const paddingTop = 12;
+  const paddingBottom = 28;
+  const chartW = width - paddingLeft - paddingRight;
+  const chartH = height - paddingTop - paddingBottom;
 
   const points = data.map((d, i) => {
-    const x = paddingX + (i / (data.length - 1)) * chartW;
-    const y = paddingY + chartH - (d.score / 10) * chartH;
-    return { x, y };
+    const x = paddingLeft + (i / (data.length - 1)) * chartW;
+    const y = paddingTop + chartH - (d.score / 10) * chartH;
+    return { x, y, score: d.score, date: d.date };
   });
 
   const polylinePoints = points.map((p) => `${p.x},${p.y}`).join(' ');
+
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    const month = d.toLocaleString('en', { month: 'short' }).toUpperCase();
+    return `${month} ${d.getDate()}`;
+  };
 
   return (
     <View style={trendStyles.container}>
       <Svg width={width} height={height}>
         {[2, 4, 6, 8, 10].map((val) => {
-          const y = paddingY + chartH - (val / 10) * chartH;
+          const y = paddingTop + chartH - (val / 10) * chartH;
           return (
-            <Line
-              key={val}
-              x1={paddingX}
-              y1={y}
-              x2={width - paddingX}
-              y2={y}
-              stroke={Colors.lightGray}
-              strokeWidth={0.5}
-              strokeDasharray="4 4"
-            />
+            <React.Fragment key={val}>
+              <Line
+                x1={paddingLeft}
+                y1={y}
+                x2={width - paddingRight}
+                y2={y}
+                stroke={Colors.lightGray}
+                strokeWidth={0.5}
+                strokeDasharray="4 4"
+              />
+              <SvgText
+                x={paddingLeft - 6}
+                y={y + 3}
+                fontSize={8}
+                fill={Colors.textMuted}
+                textAnchor="end"
+                fontFamily="Outfit_400Regular"
+              >
+                {val}
+              </SvgText>
+            </React.Fragment>
           );
         })}
         <Polyline
@@ -92,6 +103,19 @@ function ScoreTrendChart({ data }: { data: { scanId: number; score: number; date
         />
         {points.map((p, i) => (
           <Circle key={i} cx={p.x} cy={p.y} r={3} fill={Colors.white} />
+        ))}
+        {points.filter((_, i) => i === 0 || i === points.length - 1 || points.length <= 5).map((p, i) => (
+          <SvgText
+            key={`label-${i}`}
+            x={p.x}
+            y={height - 6}
+            fontSize={7}
+            fill={Colors.textMuted}
+            textAnchor="middle"
+            fontFamily="Outfit_400Regular"
+          >
+            {formatDate(p.date)}
+          </SvgText>
         ))}
       </Svg>
     </View>
@@ -106,14 +130,9 @@ const trendStyles = StyleSheet.create({
 });
 
 function AnimatedRadar({ categories }: { categories: { key: string; value: number }[] }) {
-  const radarSize = 200;
+  const radarSize = 220;
   const center = radarSize / 2;
-  const radius = 80;
-  const radarProgress = useSharedValue(0);
-
-  useEffect(() => {
-    radarProgress.value = withTiming(1, { duration: 1200, easing: Easing.out(Easing.cubic) });
-  }, []);
+  const radius = 70;
 
   const getPoint = (index: number, value: number) => {
     const angle = (Math.PI * 2 * index) / 5 - Math.PI / 2;
@@ -121,15 +140,16 @@ function AnimatedRadar({ categories }: { categories: { key: string; value: numbe
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) };
   };
 
-  const animatedProps = useAnimatedProps(() => {
-    const prog = radarProgress.value;
-    const pts = categories.map((c, i) => {
-      const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
-      const r = (c.value / 10) * radius * prog;
-      return `${center + r * Math.cos(angle)},${center + r * Math.sin(angle)}`;
-    }).join(' ');
-    return { points: pts };
-  });
+  const dataPoints = categories.map((c, i) => getPoint(i, c.value));
+  const dataPolygon = dataPoints.map((p) => `${p.x},${p.y}`).join(' ');
+
+  const LABELS: Record<string, string> = {
+    fit: 'FIT',
+    color: 'COLOR',
+    coherence: 'STYLE',
+    trend: 'TREND',
+    signature: 'FLAIR',
+  };
 
   return (
     <View style={styles.radarContainer}>
@@ -149,42 +169,67 @@ function AnimatedRadar({ categories }: { categories: { key: string; value: numbe
             />
           );
         })}
-        <AnimatedPolygon
-          animatedProps={animatedProps}
-          fill="rgba(255,255,255,0.08)"
+        {categories.map((_, i) => {
+          const p = getPoint(i, 10);
+          return (
+            <Line
+              key={`axis-${i}`}
+              x1={center}
+              y1={center}
+              x2={p.x}
+              y2={p.y}
+              stroke={Colors.lightGray}
+              strokeWidth={0.3}
+            />
+          );
+        })}
+        <Polygon
+          points={dataPolygon}
+          fill="rgba(255,255,255,0.1)"
           stroke={Colors.white}
           strokeWidth={1.5}
         />
-        {categories.map((c, i) => {
-          const p = getPoint(i, c.value);
-          return <Circle key={i} cx={p.x} cy={p.y} r={3} fill={Colors.white} />;
-        })}
-      </Svg>
-      <View style={styles.radarLabels}>
+        {dataPoints.map((p, i) => (
+          <Circle key={i} cx={p.x} cy={p.y} r={3.5} fill={Colors.white} />
+        ))}
         {categories.map((c, i) => {
           const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
-          const labelR = radius + 24;
+          const labelR = radius + 20;
           const lx = center + labelR * Math.cos(angle);
           const ly = center + labelR * Math.sin(angle);
           return (
-            <Text
+            <SvgText
               key={c.key}
-              style={[
-                styles.radarLabel,
-                {
-                  position: 'absolute',
-                  left: lx - 30,
-                  top: ly - 8,
-                  width: 60,
-                  textAlign: 'center',
-                },
-              ]}
+              x={lx}
+              y={ly + 3}
+              fontSize={8}
+              fill={Colors.textSecondary}
+              textAnchor="middle"
+              fontWeight="600"
             >
-              {c.key.toUpperCase()}
-            </Text>
+              {LABELS[c.key] || c.key.toUpperCase()}
+            </SvgText>
           );
         })}
-      </View>
+        {categories.map((c, i) => {
+          const angle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+          const labelR = radius + 30;
+          const lx = center + labelR * Math.cos(angle);
+          const ly = center + labelR * Math.sin(angle);
+          return (
+            <SvgText
+              key={`val-${c.key}`}
+              x={lx}
+              y={ly + 13}
+              fontSize={7}
+              fill={Colors.textMuted}
+              textAnchor="middle"
+            >
+              {c.value.toFixed(1)}
+            </SvgText>
+          );
+        })}
+      </Svg>
     </View>
   );
 }
@@ -425,19 +470,6 @@ const styles = StyleSheet.create({
   radarContainer: {
     alignItems: 'center',
     marginBottom: 32,
-    height: 240,
-    justifyContent: 'center',
-  },
-  radarLabels: {
-    position: 'absolute',
-    width: 200,
-    height: 200,
-  },
-  radarLabel: {
-    fontFamily: 'Outfit_600SemiBold',
-    fontSize: 8,
-    color: Colors.textSecondary,
-    letterSpacing: 1,
   },
   section: {
     marginBottom: 28,
