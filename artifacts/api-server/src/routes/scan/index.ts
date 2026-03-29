@@ -37,6 +37,7 @@ router.post("/scan", authMiddleware, upload.single("image"), async (req: AuthReq
 
   try {
     await sharp(req.file.buffer)
+      .rotate()
       .resize(1200, 1200, { fit: "inside", withoutEnlargement: true })
       .jpeg({ quality: 80 })
       .toFile(filepath);

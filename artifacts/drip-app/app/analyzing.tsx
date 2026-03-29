@@ -13,6 +13,8 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
+import { useQueryClient } from '@tanstack/react-query';
+import { getListScansQueryKey, getGetMeQueryKey } from '@workspace/api-client-react';
 import { Colors } from '@/constants/colors';
 import { useAuth } from '@/context/AuthContext';
 import { useDemo } from '@/context/DemoContext';
@@ -55,6 +57,7 @@ export default function AnalyzingScreen() {
   const { token } = useAuth();
   const { isDemo } = useDemo();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const [statusIndex, setStatusIndex] = useState(0);
   const [error, setError] = useState('');
   const [duplicateScanId, setDuplicateScanId] = useState<number | null>(null);
@@ -123,6 +126,9 @@ export default function AnalyzingScreen() {
       setUploading(true);
       try {
         const result = await uploadScan(imageUri);
+
+        queryClient.invalidateQueries({ queryKey: getListScansQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
 
         if (Platform.OS !== 'web') {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -229,6 +235,8 @@ export default function AnalyzingScreen() {
                         setUploading(true);
                         try {
                           const result = await uploadScan(imageUri);
+                          queryClient.invalidateQueries({ queryKey: getListScansQueryKey() });
+                          queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() });
                           if (Platform.OS !== 'web') {
                             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                           }
